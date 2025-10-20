@@ -5,15 +5,15 @@ import { cn } from '@/lib/utils';
 
 interface CanvasProps {
   content: PageContent;
-  onSelectComponent: (id: string | null) => void;
-  selectedComponentId: string | null;
+  onSelectComponent: (component: PageComponent | null) => void;
+  selectedComponent: PageComponent | null;
   onDeleteComponent: (id: string) => void;
   onAddComponent: (type: ComponentType, parentId: string | null, targetId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
   onMoveComponent: (draggedId: string, targetId: string | null, parentId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
   pageBackgroundColor: string;
 }
 
-export function Canvas({ content, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, pageBackgroundColor }: CanvasProps) {
+export function Canvas({ content, onSelectComponent, selectedComponent, onDeleteComponent, onAddComponent, onMoveComponent, pageBackgroundColor }: CanvasProps) {
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
   };
@@ -57,7 +57,7 @@ export function Canvas({ content, onSelectComponent, selectedComponentId, onDele
         <EditorCanvas
             content={content}
             onSelectComponent={onSelectComponent}
-            selectedComponentId={selectedComponentId}
+            selectedComponentId={selectedComponent?.id || null}
             onDeleteComponent={onDeleteComponent}
             onAddComponent={onAddComponent}
             onMoveComponent={onMoveComponent}

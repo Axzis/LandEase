@@ -11,7 +11,7 @@ interface ComponentWrapperProps {
   component: PageComponent;
   path: string;
   isSelected: boolean;
-  onSelect: (id: string, path: string) => void;
+  onSelect: (component: PageComponent) => void;
   onDelete: (id: string) => void;
   onAddComponent: (type: ComponentType, parentId: string | null, targetId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
   onMoveComponent: (draggedId: string, targetId: string | null, parentId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
@@ -33,7 +33,7 @@ export function ComponentWrapper({
 
   const handleSelect = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onSelect(id, path);
+    onSelect(component);
   };
 
   const handleDelete = (e: React.MouseEvent) => {

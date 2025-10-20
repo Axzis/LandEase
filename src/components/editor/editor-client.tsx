@@ -83,7 +83,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const [content, setContent] = useState<PageContent>([]);
   const [isPublished, setIsPublished] = useState(false);
   const [pageBackgroundColor, setPageBackgroundColor] = useState('#FFFFFF');
-  const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
+  const [selectedComponent, setSelectedComponent] = useState<PageComponent | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const { toast } = useToast();
@@ -108,13 +108,13 @@ export function EditorClient({ pageId }: EditorClientProps) {
           e.preventDefault();
         }
         
-        if (selectedComponentId) {
+        if (selectedComponent) {
             // Check if focus is not inside an input field
             const activeElement = document.activeElement;
             if (activeElement && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA')) {
                 return;
             }
-          deleteComponent(selectedComponentId);
+          deleteComponent(selectedComponent.id);
         }
       }
     };
@@ -123,40 +123,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedComponentId, content]); // Depend on content to get the latest version
+  }, [selectedComponent, content]); // Depend on content to get the latest version
 
-  const handleSelectComponent = (id: string | null) => {
-    setSelectedComponentId(id);
+  const handleSelectComponent = (component: PageComponent | null) => {
+    setSelectedComponent(component);
   };
   
-  const findComponent = (components: PageContent, id: string): { component: PageComponent | null, parent: PageContent | Record<string, PageComponent[]> | null, index: number | string, parentComponent?: PageComponent } => {
-    for (let i = 0; i < components.length; i++) {
-        const component = components[i];
-        if (component.id === id) return { component, parent: components, index: i };
-        
-        if (component.children) {
-            if (component.type === 'Columns' && typeof component.children === 'object' && !Array.isArray(component.children)) {
-                const columns = component.children as Record<string, PageComponent[]>;
-                for(const colKey in columns) {
-                    const column = columns[colKey];
-                    const found = findComponent(column, id);
-                    if (found.component) {
-                        return { ...found, parentComponent: component };
-                    }
-                }
-            } else if (component.type === 'Section' && Array.isArray(component.children)) {
-                const found = findComponent(component.children as PageComponent[], id);
-                if (found.component) {
-                    return { ...found, parentComponent: component };
-                }
-            }
-        }
-    }
-    return { component: null, parent: null, index: -1 };
-  };
-
-  const selectedComponent = selectedComponentId ? findComponent(content, selectedComponentId).component : null;
-
   const updateComponentProps = (id: string, newProps: any) => {
     const newContent = JSON.parse(JSON.stringify(content));
     
@@ -193,11 +165,15 @@ export function EditorClient({ pageId }: EditorClientProps) {
     updateRecursively(newContent);
     setContent(newContent);
     setIsDirty(true);
+    // Also update the selected component state to reflect the prop changes instantly in the inspector
+    if (selectedComponent && selectedComponent.id === id) {
+        setSelectedComponent(prev => prev ? { ...prev, props: { ...prev.props, ...newProps }} : null);
+    }
   };
 
   const deleteComponent = (id: string) => {
-    if (selectedComponentId === id) {
-      setSelectedComponentId(null);
+    if (selectedComponent && selectedComponent.id === id) {
+      setSelectedComponent(null);
     }
     const deleteRecursively = (items: PageComponent[]): PageComponent[] => {
         return items.filter(item => {
@@ -288,7 +264,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
     };
 
     setContent(prev => addRecursively(JSON.parse(JSON.stringify(prev))));
-    setSelectedComponentId(newComponent.id);
+    setSelectedComponent(newComponent);
     setIsDirty(true);
   };
 
@@ -611,7 +587,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
             <Canvas
               content={content}
               onSelectComponent={handleSelectComponent}
-              selectedComponentId={selectedComponentId}
+              selectedComponent={selectedComponent}
               onDeleteComponent={deleteComponent}
               onAddComponent={handleAddComponent}
               onMoveComponent={handleMoveComponent}

@@ -257,7 +257,7 @@ function RenderComponent({
     pageName
 }: { 
     component: PageComponent, 
-    onSelectComponent?: (id: string, path: string) => void,
+    onSelectComponent?: (component: PageComponent) => void,
     selectedComponentId?: string | null,
     onDeleteComponent?: (id: string) => void
     onAddComponent?: (type: ComponentType, parentId: string | null, targetId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
@@ -387,7 +387,7 @@ function ColumnDropZone({ components, columnIndex, parentId, parentPath, ...prop
 
 interface EditorCanvasProps {
     content: PageContent;
-    onSelectComponent?: (id: string | null, path?: string) => void;
+    onSelectComponent?: (component: PageComponent | null) => void;
     selectedComponentId?: string | null;
     onDeleteComponent?: (id: string) => void;
     onAddComponent?: (type: ComponentType, parentId: string | null, targetId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
