@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -393,7 +393,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
     if (!pageDocRef || !user) return;
     setIsSaving(true);
     const dataToSave = {
-      userId: user.uid, // Ensure userId is always included on save
+      userId: user.uid,
       pageName,
       content: JSON.parse(JSON.stringify(content)),
       lastUpdated: serverTimestamp(),
@@ -401,7 +401,6 @@ export function EditorClient({ pageId }: EditorClientProps) {
       published: isPublished
     };
 
-    // For live preview, save current state to localStorage
     try {
         localStorage.setItem(`preview_${pageId}`, JSON.stringify(dataToSave));
     } catch (e) {
@@ -417,12 +416,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
         setIsDirty(false);
       })
       .catch((error) => {
-        console.error("Error saving page: ", error);
-        toast({
-          variant: 'destructive',
-          title: 'Save Failed',
-          description: 'Could not save your changes. Please try again.',
+        const permissionError = new FirestorePermissionError({
+            path: pageDocRef.path,
+            operation: 'update',
+            requestResourceData: dataToSave,
         });
+        errorEmitter.emit('permission-error', permissionError);
       })
       .finally(() => {
         setIsSaving(false);
@@ -432,12 +431,36 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const handlePublishToggle = (published: boolean) => {
     setIsPublished(published);
     setIsDirty(true); // Mark as dirty to enable saving
-    handleSave().then(() => {
-        toast({
-            title: `Page ${published ? 'Published' : 'Unpublished'}`,
-            description: `Your page is now ${published ? 'live' : 'private'}.`,
+    // Auto-save on publish toggle
+    const dataToSave = {
+      userId: user?.uid,
+      pageName,
+      content: JSON.parse(JSON.stringify(content)),
+      lastUpdated: serverTimestamp(),
+      pageBackgroundColor,
+      published: published
+    };
+
+    if (!pageDocRef) return;
+
+    setDoc(pageDocRef, dataToSave, { merge: true })
+        .then(() => {
+            toast({
+                title: `Page ${published ? 'Published' : 'Unpublished'}`,
+                description: `Your page is now ${published ? 'live' : 'private'}.`,
+            });
+            setIsDirty(false);
+        })
+        .catch((error) => {
+            const permissionError = new FirestorePermissionError({
+                path: pageDocRef.path,
+                operation: 'update',
+                requestResourceData: dataToSave,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            // Revert the switch state on failure
+            setIsPublished(!published);
         });
-    });
   }
 
   const [publicUrl, setPublicUrl] = useState('');
@@ -505,7 +528,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
             <Tooltip>
               <TooltipTrigger>
                 <div className="relative">
-                  {isDirty && <Dot className="absolute -top-3 -right-3 h-8 w-8 text-primary animate-pulse" />}
+                  {isDirty && !isSaving && <Dot className="absolute -top-3 -right-3 h-8 w-8 text-primary animate-pulse" />}
                 </div>
               </TooltipTrigger>
               <TooltipContent>
@@ -534,7 +557,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                     <AlertDialogTitle>Publish Settings</AlertDialogTitle>
                     <AlertDialogDescription>
                         Publishing your page makes it accessible to anyone with the public URL. 
-                        You can unpublish it at any time.
+                        You can unpublish it at any time. Your changes are saved automatically when you toggle publishing.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="flex items-center space-x-2 my-4">
