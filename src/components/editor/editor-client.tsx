@@ -144,7 +144,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                         return { ...found, parentComponent: component };
                     }
                 }
-            } else if (Array.isArray(component.children)) { // Section
+            } else if (component.type === 'Section' && Array.isArray(component.children)) {
                 const found = findComponent(component.children as PageComponent[], id);
                 if (found.component) {
                     return { ...found, parentComponent: component };
