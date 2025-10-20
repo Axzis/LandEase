@@ -11,7 +11,7 @@ import { ComponentPalette } from './component-palette';
 import { Canvas } from './canvas';
 import { InspectorPanel } from './inspector-panel';
 import { Button } from '../ui/button';
-import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, ChevronsUpDown, Settings } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -33,6 +33,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
 
 interface EditorClientProps {
   pageId: string;
@@ -88,6 +90,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const [isDirty, setIsDirty] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
   
   useEffect(() => {
     if (pageData) {
@@ -578,18 +581,29 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 pageBackgroundColor={pageBackgroundColor}
               />
             </main>
-            <aside className="bg-background border-t shrink-0 basis-80 overflow-y-auto">
-               <InspectorPanel
-                selectedComponent={selectedComponent}
-                onUpdateComponent={updateComponentProps}
-                onClearSelection={() => setSelectedComponent(null)}
-                pageBackgroundColor={pageBackgroundColor}
-                onUpdatePageBackgroundColor={(color) => {
-                  setPageBackgroundColor(color);
-                  setIsDirty(true);
-                }}
-              />
-            </aside>
+            <Collapsible open={isInspectorOpen} onOpenChange={setIsInspectorOpen} className="bg-background border-t shrink-0">
+                <CollapsibleTrigger asChild>
+                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b">
+                        <div className="flex items-center gap-2">
+                            <Settings className="h-4 w-4"/>
+                            <span>Properties</span>
+                        </div>
+                        <ChevronsUpDown className="h-4 w-4" />
+                    </button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="overflow-y-auto max-h-80">
+                    <InspectorPanel
+                        selectedComponent={selectedComponent}
+                        onUpdateComponent={updateComponentProps}
+                        onClearSelection={() => setSelectedComponent(null)}
+                        pageBackgroundColor={pageBackgroundColor}
+                        onUpdatePageBackgroundColor={(color) => {
+                        setPageBackgroundColor(color);
+                        setIsDirty(true);
+                        }}
+                    />
+                </CollapsibleContent>
+            </Collapsible>
           </div>
         </div>
       </div>
