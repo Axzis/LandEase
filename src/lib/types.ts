@@ -6,7 +6,7 @@ export interface BaseComponent {
   id: string;
   type: ComponentType;
   props: Record<string, any>;
-  children?: PageComponent[] | PageComponent[][];
+  children?: PageComponent[] | Record<string, PageComponent[]>;
 }
 
 export interface SectionComponent extends BaseComponent {
@@ -29,7 +29,7 @@ export interface ColumnsComponent extends BaseComponent {
         numberOfColumns: number;
         gap: string;
     };
-    children: PageComponent[][]; // Array of arrays, one for each column
+    children: Record<string, PageComponent[]>; // Object where key is column index
 }
 
 export interface NavbarComponent extends BaseComponent {

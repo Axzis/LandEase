@@ -1,4 +1,5 @@
 
+
 import { PageComponent } from '@/lib/types';
 import { AnimatePresence, motion } from 'framer-motion';
 import { HeadingInspector } from './inspector-panels/heading-inspector';
@@ -40,7 +41,7 @@ export function InspectorPanel({ selectedComponent, onUpdateComponent, pageBackg
   const key = selectedComponent ? selectedComponent.id : 'page-inspector';
 
   return (
-      <div className="p-4 h-full">
+      <div className="p-4 h-auto">
         <AnimatePresence mode="wait">
           <motion.div
             key={key}
@@ -48,7 +49,6 @@ export function InspectorPanel({ selectedComponent, onUpdateComponent, pageBackg
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.2 }}
-            className="h-full"
           >
             {selectedComponent && Inspector ? (
               <Inspector

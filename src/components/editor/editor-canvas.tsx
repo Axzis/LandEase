@@ -262,11 +262,11 @@ function RenderComponent({
 
   let childrenToRender;
 
-  if (component.type === 'Columns' && Array.isArray(component.children)) {
-    childrenToRender = component.children.map((column, colIndex) => (
+  if (component.type === 'Columns' && typeof component.children === 'object' && !Array.isArray(component.children)) {
+    childrenToRender = Object.keys(component.children).map((colKey, colIndex) => (
         <ColumnDropZone 
-            key={colIndex}
-            components={column}
+            key={colKey}
+            components={component.children![colKey]}
             columnIndex={colIndex}
             parentId={component.id}
             parentPath={currentPath}

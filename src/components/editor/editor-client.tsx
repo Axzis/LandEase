@@ -46,7 +46,7 @@ const createNewComponent = (type: ComponentType): PageComponent => {
     case 'Section':
       return { id, type: 'Section', props: { backgroundColor: 'transparent', padding: '16px', display: 'block', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', gap: '16px' }, children: [] };
     case 'Columns':
-        return { id, type: 'Columns', props: { numberOfColumns: 2, gap: '16px' }, children: [[], []] };
+        return { id, type: 'Columns', props: { numberOfColumns: 2, gap: '16px' }, children: { '0': [], '1': [] } };
     case 'Heading':
       return { id, type: 'Heading', props: { text: 'New Heading', level: 'h2', align: 'left', padding: '0px' } };
     case 'Text':
@@ -54,7 +54,7 @@ const createNewComponent = (type: ComponentType): PageComponent => {
     case 'Button':
       return { id, type: 'Button', props: { text: 'Click Me', href: '#', align: 'left', padding: '0px' } };
     case 'Image':
-      return { id, type: 'Image', props: { src: 'https://placehold.co/600x400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px' } };
+      return { id, type: 'Image', props: { src: 'https://picsum.photos/seed/1/600/400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px' } };
     case 'Navbar':
       return { id, type: 'Navbar', props: { backgroundColor: '#FFFFFF', logoText: 'LandEase', logoImageUrl: '', links: [{text: 'Home', href: '#'}, {text: 'About', href: '#'}, {text: 'Contact', href: '#'}] } };
     case 'Footer':
@@ -129,15 +129,16 @@ export function EditorClient({ pageId }: EditorClientProps) {
     setSelectedComponentId(id);
   };
   
-  const findComponent = (components: PageContent, id: string): { component: PageComponent | null, parent: PageComponent[] | PageComponent[][] | null, index: number, parentComponent?: PageComponent } => {
+  const findComponent = (components: PageContent, id: string): { component: PageComponent | null, parent: PageContent | Record<string, PageComponent[]> | null, index: number | string, parentComponent?: PageComponent } => {
     for (let i = 0; i < components.length; i++) {
         const component = components[i];
         if (component.id === id) return { component, parent: components, index: i };
         
         if (component.children) {
-            if (Array.isArray(component.children[0])) { // Columns
-                for(let colIndex = 0; colIndex < component.children.length; colIndex++) {
-                    const column = component.children[colIndex] as PageComponent[];
+            if (component.type === 'Columns') {
+                const columns = component.children as Record<string, PageComponent[]>;
+                for(const colKey in columns) {
+                    const column = columns[colKey];
                     const found = findComponent(column, id);
                     if (found.component) {
                         return { ...found, parentComponent: component };
@@ -164,9 +165,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
         let component = components[i];
         if (component.id === id) {
           if (component.type === 'Columns' && newProps.numberOfColumns) {
-              const currentChildren = component.children || [];
+              const currentChildren = (component.children || {}) as Record<string, PageComponent[]>;
               const newChildrenCount = newProps.numberOfColumns;
-              const newChildren = Array.from({ length: newChildrenCount }, (_, i) => currentChildren[i] || []);
+              const newChildren: Record<string, PageComponent[]> = {};
+              for (let j = 0; j < newChildrenCount; j++) {
+                newChildren[String(j)] = currentChildren[String(j)] || [];
+              }
               component.children = newChildren;
           }
           components[i].props = { ...components[i].props, ...newProps };
@@ -174,8 +178,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
         }
         if (component.children) {
           if (component.type === 'Columns') {
-            for (const col of component.children) {
-              if (updateRecursively(col as PageComponent[])) return true;
+            const columns = component.children as Record<string, PageComponent[]>;
+            for (const colKey in columns) {
+              if (updateRecursively(columns[colKey])) return true;
             }
           } else {
             if (updateRecursively(component.children as PageComponent[])) return true;
@@ -199,7 +204,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
             if (item.id === id) return false;
             if (item.children) {
                 if (item.type === 'Columns') {
-                    item.children = item.children.map(col => deleteRecursively(col as PageComponent[]));
+                    const newChildren: Record<string, PageComponent[]> = {};
+                    const columns = item.children as Record<string, PageComponent[]>;
+                    for(const colKey in columns) {
+                        newChildren[colKey] = deleteRecursively(columns[colKey]);
+                    }
+                    item.children = newChildren;
                 } else {
                     item.children = deleteRecursively(item.children as PageComponent[]);
                 }
@@ -233,8 +243,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
       return items.map(item => {
         if (item.id === parentId) {
             if (item.type === 'Columns' && item.children && columnIndex !== undefined) {
-                const newChildren = [...item.children] as PageComponent[][];
-                const targetColumn = newChildren[columnIndex] || [];
+                const newChildren = {...(item.children as Record<string, PageComponent[]>)};
+                const colKey = String(columnIndex);
+                const targetColumn = newChildren[colKey] || [];
                 const targetIndex = targetColumn.findIndex(child => child.id === targetId);
                 
                 if (targetId === null) { // dropped on column bg
@@ -244,9 +255,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 } else {
                     targetColumn.push(newComponent); // fallback
                 }
-                newChildren[columnIndex] = targetColumn;
+                newChildren[colKey] = targetColumn;
                 return { ...item, children: newChildren };
-            } else if (item.type === 'Section' && item.children) {
+            } else if (item.type === 'Section' && Array.isArray(item.children)) {
                 const newChildren = [...(item.children as PageComponent[])];
                 if (targetId === null) {
                     newChildren.push(newComponent);
@@ -262,7 +273,11 @@ export function EditorClient({ pageId }: EditorClientProps) {
             }
         } else if (item.children) {
             if (item.type === 'Columns') {
-                 const newChildren = (item.children as PageComponent[][]).map(col => addRecursively(col));
+                 const newChildren: Record<string, PageComponent[]> = {};
+                 const columns = item.children as Record<string, PageComponent[]>;
+                 for(const colKey in columns) {
+                    newChildren[colKey] = addRecursively(columns[colKey]);
+                 }
                  return { ...item, children: newChildren };
             }
             return { ...item, children: addRecursively(item.children as PageComponent[]) };
@@ -289,7 +304,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
         }
         if (item.children) {
            if (item.type === 'Columns') {
-               item.children = (item.children as PageComponent[][]).map(col => removeComponent(col));
+               const newChildren: Record<string, PageComponent[]> = {};
+               const columns = item.children as Record<string, PageComponent[]>;
+               for(const colKey in columns) {
+                  newChildren[colKey] = removeComponent(columns[colKey]);
+               }
+               item.children = newChildren;
            } else {
                item.children = removeComponent(item.children as PageComponent[]);
            }
@@ -306,8 +326,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
         return items.map(item => {
           if (item.id === parentId) {
             if (item.type === 'Columns' && item.children && columnIndex !== undefined) {
-                const newChildren = [...(item.children as PageComponent[][])];
-                const targetColumn = newChildren[columnIndex] || [];
+                const newChildren = {...(item.children as Record<string, PageComponent[]>)};
+                const colKey = String(columnIndex);
+                const targetColumn = newChildren[colKey] || [];
                 if (targetId) {
                     const targetIndex = targetColumn.findIndex(c => c.id === targetId);
                     if (targetIndex !== -1) {
@@ -318,9 +339,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 } else { // dropped on column bg
                     targetColumn.push(componentToMove!);
                 }
-                newChildren[columnIndex] = targetColumn;
+                newChildren[colKey] = targetColumn;
                 return { ...item, children: newChildren };
-            } else if (item.type === 'Section' && item.children) {
+            } else if (item.type === 'Section' && Array.isArray(item.children)) {
                 const newChildren = [...(item.children as PageComponent[])];
                 if (targetId) {
                     const targetIndex = newChildren.findIndex(c => c.id === targetId);
@@ -336,7 +357,11 @@ export function EditorClient({ pageId }: EditorClientProps) {
             }
           } else if (item.children) {
             if (item.type === 'Columns') {
-                const newChildren = (item.children as PageComponent[][]).map(col => insertComponent(col));
+                const newChildren: Record<string, PageComponent[]> = {};
+                const columns = item.children as Record<string, PageComponent[]>;
+                for(const colKey in columns) {
+                    newChildren[colKey] = insertComponent(columns[colKey]);
+                }
                 return { ...item, children: newChildren };
             }
             return { ...item, children: insertComponent(item.children as PageComponent[]) };
@@ -544,7 +569,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
           <aside className="w-80 bg-background border-r flex-shrink-0 basis-80 overflow-y-auto flex flex-col">
             <ComponentPalette />
             <Separator />
-            <div className="flex-grow">
+            <div className="flex-grow overflow-y-auto">
               <InspectorPanel
                 selectedComponent={selectedComponent}
                 onUpdateComponent={updateComponentProps}
