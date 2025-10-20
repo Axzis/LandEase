@@ -1,63 +1,38 @@
-import { EditorCanvas } from "@/components/editor/editor-canvas";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
-import type { Metadata } from 'next'
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase/config'; // Pastikan path ini benar
+import { PageContent } from '@/lib/types';
+import { EditorCanvas } from '@/components/editor/editor-canvas';
+import { notFound } from 'next/navigation';
 
-async function getPageData(pageId: string) {
-  try {
-    const pageDoc = await getDoc(doc(db, "pages", pageId));
-    if (pageDoc.exists()) {
-      const data = pageDoc.data();
-      // Only return data if the page is published
-      if (data.published) {
-        return { id: pageDoc.id, ...data };
-      }
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching page data:", error);
-    return null;
-  }
+interface PublicPageProps {
+  params: {
+    pageId: string;
+  };
 }
 
-export async function generateMetadata({ params }: { params: { pageId: string } }): Promise<Metadata> {
-  const pageData = await getPageData(params.pageId);
- 
+async function getPublishedPage(pageId: string) {
+  const docRef = doc(db, 'publishedPages', pageId);
+  const docSnap = await getDoc(docRef);
+
+  if (!docSnap.exists()) {
+    return null;
+  }
+  return docSnap.data();
+}
+
+export default async function PublicPage({ params }: PublicPageProps) {
+  const pageData = await getPublishedPage(params.pageId);
+
   if (!pageData) {
-    return {
-      title: 'Page Not Found',
-    }
+    notFound();
   }
- 
-  return {
-    title: pageData.pageName || 'Untitled Page',
-    // You can add more metadata here like description, open graph images, etc.
-    description: `A page created with LandEase.`,
-  }
-}
 
-export default async function PublicPage({ params }: { params: { pageId:string } }) {
-    const pageData = await getPageData(params.pageId);
+  const content = pageData.content as PageContent || [];
+  const pageBackgroundColor = pageData.pageBackgroundColor as string || '#FFFFFF';
 
-    if (!pageData) {
-        return (
-            <div className="flex h-screen w-full items-center justify-center bg-background text-foreground">
-                <div className="text-center">
-                    <h1 className="text-4xl font-bold">404</h1>
-                    <p className="text-lg text-muted-foreground">Page not found or is not public.</p>
-                </div>
-            </div>
-        )
-    }
-
-    return (
-        <div style={{ backgroundColor: pageData.pageBackgroundColor || '#FFFFFF' }}>
-             <EditorCanvas 
-                content={pageData.content} 
-                readOnly 
-                pageId={params.pageId}
-                pageName={pageData.pageName}
-            />
-        </div>
-    )
+  return (
+    <div style={{ backgroundColor: pageBackgroundColor }}>
+      <EditorCanvas content={content} isPublicView />
+    </div>
+  );
 }

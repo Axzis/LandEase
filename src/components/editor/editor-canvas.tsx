@@ -2,19 +2,17 @@
 
 'use client';
 
-import { PageContent, PageComponent, ComponentType } from '@/lib/types';
+import { PageContent, PageComponent, ComponentType, FormField, ColumnsComponent } from '@/lib/types';
 import { ComponentWrapper } from './renderable/component-wrapper';
 import { cn } from '@/lib/utils';
-import React, { useState } from 'react';
-import { Rocket } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useAuth } from '@/hooks/use-auth';
+import React from 'react';
+import { Rocket, Image as ImageIcon } from 'lucide-react';
 import { Button as UIButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Textarea } from '../ui/textarea';
+import { PublicForm } from './renderable/public-form';
+import Image from 'next/image';
 
 const getEmbedUrl = (url: string): string | null => {
     let videoId;
@@ -35,64 +33,6 @@ const getEmbedUrl = (url: string): string | null => {
         return url;
     }
     return null;
-}
-
-const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: string, title: string, description: string, buttonText: string }) => {
-    const { user } = useAuth(); // Assume this hook gives the logged in user for ownership. A real app might not have this for public forms.
-    const [email, setEmail] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
-    const { toast } = useToast();
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!pageId || !user?.uid) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Cannot submit form. Page or user information is missing.' });
-            return;
-        }
-        
-        setIsLoading(true);
-
-        try {
-            await addDoc(collection(db, `users/${user.uid}/submissions`), {
-                pageId: pageId,
-                pageName: pageName,
-                formData: { email },
-                submittedAt: serverTimestamp(),
-            });
-            toast({ title: 'Success!', description: 'Your submission has been received.'});
-            setEmail('');
-        } catch (error) {
-            console.error("Error submitting form:", error);
-            toast({ variant: 'destructive', title: 'Submission Error', description: 'Could not submit your response. Please try again.' });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto bg-card p-8 rounded-lg shadow-md border">
-            <h3 className="text-2xl font-bold mb-2 text-card-foreground">{props.title}</h3>
-            <p className="text-muted-foreground mb-6">{props.description}</p>
-            <div className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor="email" className="text-card-foreground">Email</Label>
-                    <Input 
-                        id="email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className="bg-background"
-                    />
-                </div>
-                <UIButton type="submit" className="w-full" disabled={isLoading}>
-                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {props.buttonText}
-                </UIButton>
-            </div>
-        </form>
-    )
 }
 
 // A map to dynamically render components based on their type
@@ -146,9 +86,17 @@ const componentMap: { [key: string]: React.ComponentType<any> } = {
     }),
     Image: React.forwardRef<HTMLDivElement, { src: string, alt: string, width: number, height: number, padding: string, [key: string]: any }>(({ src, alt, width, height, padding, ...rest }, ref) => {
         const { readOnly, pageId, pageName, ...domRest } = rest;
+        // Use a wrapper div for padding, as next/image might not accept it directly depending on layout.
         return (
-            <div ref={ref} style={{ padding }} {...domRest}>
-                <img src={src} alt={alt} style={{ width: `${width}px`, height: `${height}px` }} className="max-w-full" />
+            <div ref={ref} style={{ padding, width: 'fit-content', height: 'fit-content' }} {...domRest}>
+                {src ? (
+                    <Image src={src} alt={alt} width={width} height={height} className="max-w-full h-auto" />
+                ) : (
+                    <div className="bg-muted text-muted-foreground flex flex-col items-center justify-center" style={{width: width || 200, height: height || 150}}>
+                        <ImageIcon className="w-8 h-8" />
+                        <span>Image</span>
+                    </div>
+                )}
             </div>
         );
     }),
@@ -209,21 +157,31 @@ const componentMap: { [key: string]: React.ComponentType<any> } = {
             </div>
         )
     }),
-    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, title: string, description: string, buttonText: string, padding: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, ...rest }, ref) => {
-        const { title, description, buttonText, ...domRest } = rest;
+    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, title: string, description: string, buttonText: string, fields: FormField[], padding: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, title, description, buttonText, fields, ...rest }, ref) => {
+        const { ...domRest } = rest;
+
+        const renderField = (field: FormField) => {
+            if (field.type === 'textarea') {
+                return <Textarea id={field.id} placeholder={field.placeholder} disabled />;
+            }
+            return <Input id={field.id} type={field.type} placeholder={field.placeholder} disabled />;
+        }
+
         return (
             <div ref={ref} style={{ padding }} {...domRest} className="w-full flex justify-center">
                 {readOnly ? (
-                    <PublicForm pageId={pageId!} pageName={pageName!} title={title} description={description} buttonText={buttonText} />
+                    <PublicForm pageId={pageId!} pageName={pageName!} title={title} description={description} buttonText={buttonText} fields={fields} />
                 ) : (
                     <div className="w-full max-w-md mx-auto bg-card p-8 rounded-lg shadow-md border pointer-events-none">
                         <h3 className="text-2xl font-bold mb-2 text-card-foreground">{title}</h3>
                         <p className="text-muted-foreground mb-6">{description}</p>
                         <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="email-preview" className="text-card-foreground">Email</Label>
-                                <Input id="email-preview" type="email" placeholder="you@example.com" disabled className="bg-background"/>
-                            </div>
+                            {(fields || []).map(field => (
+                                <div key={field.id} className="space-y-2">
+                                    <Label htmlFor={field.id} className="text-card-foreground">{field.label}</Label>
+                                    {renderField(field)}
+                                </div>
+                            ))}
                             <UIButton type="button" className="w-full" disabled>{buttonText}</UIButton>
                         </div>
                     </div>
@@ -264,11 +222,11 @@ function RenderComponent({
 
   let childrenToRender;
 
-  if (component.type === 'Columns' && Array.isArray(component.children)) {
-    childrenToRender = component.children.map((column, colIndex) => (
+  if (component.type === 'Columns') {
+    childrenToRender = component.columns.map((column, colIndex) => (
         <ColumnDropZone 
-            key={colIndex}
-            components={column}
+            key={column.id}
+            components={column.children}
             columnIndex={colIndex}
             parentId={component.id}
             parentPath={currentPath}
@@ -282,7 +240,7 @@ function RenderComponent({
             pageName={pageName}
         />
     ));
-  } else if (component.type === 'Section' && Array.isArray(component.children)) {
+  } else if (component.children) {
       childrenToRender = (component.children as PageComponent[]).map(child => (
         <RenderComponent 
           key={child.id} 
@@ -417,3 +375,5 @@ export function EditorCanvas({
     </>
   );
 }
+
+    

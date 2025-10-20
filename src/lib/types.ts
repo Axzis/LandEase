@@ -1,12 +1,11 @@
 
-
 export type ComponentType = 'Section' | 'Heading' | 'Text' | 'Button' | 'Image' | 'Navbar' | 'Footer' | 'Columns' | 'Video' | 'Form';
 
 export interface BaseComponent {
   id: string;
   type: ComponentType;
   props: Record<string, any>;
-  children?: PageComponent[] | PageComponent[][];
+  children?: PageComponent[];
 }
 
 export interface SectionComponent extends BaseComponent {
@@ -23,13 +22,20 @@ export interface SectionComponent extends BaseComponent {
   children: PageComponent[];
 }
 
+export interface Column {
+    id: string;
+    children: PageComponent[];
+}
+
 export interface ColumnsComponent extends BaseComponent {
     type: 'Columns';
     props: {
         numberOfColumns: number;
         gap: string;
     };
-    children: PageComponent[][]; // Array of arrays, one for each column
+    // children is not used, instead 'columns' property is used.
+    children?: undefined; 
+    columns: Column[]; 
 }
 
 export interface NavbarComponent extends BaseComponent {
@@ -104,6 +110,15 @@ export interface VideoComponent extends BaseComponent {
   };
 }
 
+export interface FormField {
+    id: string;
+    name: string;
+    label: string;
+    type: 'text' | 'email' | 'textarea';
+    placeholder?: string;
+    required: boolean;
+}
+
 export interface FormComponent extends BaseComponent {
   type: 'Form';
   props: {
@@ -111,6 +126,7 @@ export interface FormComponent extends BaseComponent {
     description: string;
     buttonText: string;
     padding: string;
+    fields: FormField[];
   };
 }
 
@@ -118,3 +134,14 @@ export interface FormComponent extends BaseComponent {
 export type PageComponent = SectionComponent | HeadingComponent | TextComponent | ButtonComponent | ImageComponent | NavbarComponent | FooterComponent | ColumnsComponent | VideoComponent | FormComponent;
 
 export type PageContent = PageComponent[];
+
+// New type for the public-facing page data
+export interface PublishedPage {
+    content: PageContent;
+    pageName: string;
+    pageBackgroundColor: string;
+    userId: string;
+    pageId: string;
+}
+
+    

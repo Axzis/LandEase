@@ -1,107 +1,147 @@
+
 {
   "entities": {
-    "Submission": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Submission",
-      "type": "object",
-      "description": "Represents a form submission from the frontend.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the submission."
-        },
-        "pageId": {
-          "type": "string",
-          "description": "The ID of the page where the form was submitted."
-        },
-        "pageName": {
-          "type": "string",
-          "description": "The name of the page where the form was submitted. Used to categorize submissions."
-        },
-        "formData": {
-          "type": "object",
-          "description": "Object containing the submitted form data."
-        },
-        "submittedAt": {
-          "type": "string",
-          "description": "The date and time when the form was submitted.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "pageId",
-        "pageName",
-        "formData",
-        "submittedAt"
-      ]
-    },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
       "description": "Represents a user of the LandEase application.",
       "properties": {
-        "id": {
+        "uid": {
           "type": "string",
-          "description": "Unique identifier for the user."
+          "description": "Unique identifier for the user, matching Firebase Auth UID."
         },
         "email": {
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The display name of the user."
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The timestamp when the user was created."
+        },
+        "pages": {
+            "type": "array",
+            "description": "An array of page references owned by the user.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "pageId": { "type": "string" },
+                    "pageName": { "type": "string" },
+                    "thumbnailUrl": { "type": "string", "description": "URL for the page's dashboard thumbnail." }
+                },
+                "required": ["pageId", "pageName"]
+            }
         }
       },
-      "required": [
-        "id",
-        "email"
-      ]
+      "required": [ "uid", "email", "createdAt" ]
+    },
+    "Page": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Page",
+        "type": "object",
+        "description": "Represents a single landing page created by a user. This is the private, editable version.",
+        "properties": {
+            "userId": {
+                "type": "string",
+                "description": "The UID of the user who owns this page."
+            },
+            "pageName": {
+                "type": "string",
+                "description": "The name of the landing page."
+            },
+            "content": {
+                "type": "array",
+                "description": "The JSON structure representing the page's components."
+            },
+            "createdAt": {
+                "type": "string",
+                "format": "date-time"
+            },
+            "lastUpdated": {
+                "type": "string",
+                "format": "date-time"
+            },
+            "published": {
+                "type": "boolean",
+                "description": "Indicates if the page is publicly accessible."
+            },
+            "pageBackgroundColor": {
+                "type": "string"
+            },
+            "thumbnailUrl": {
+                "type": "string",
+                "description": "URL for the page's dashboard thumbnail."
+            }
+        },
+        "required": ["userId", "pageName", "content", "published"]
+    },
+    "PublishedPage": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "PublishedPage",
+        "type": "object",
+        "description": "Represents the public-facing, read-only version of a landing page.",
+        "properties": {
+            "userId": { "type": "string" },
+            "pageId": { "type": "string" },
+            "pageName": { "type": "string" },
+            "content": { "type": "array" },
+            "pageBackgroundColor": { "type": "string" }
+        },
+        "required": ["userId", "pageId", "pageName", "content"]
+    },
+    "Submission": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Submission",
+        "type": "object",
+        "description": "Represents a single form submission from a public page.",
+        "properties": {
+            "pageId": {
+                "type": "string",
+                "description": "The ID of the page where the form was submitted."
+            },
+            "pageName": {
+                "type": "string",
+                "description": "The name of the page where the form was submitted."
+            },
+            "formData": {
+                "type": "object",
+                "description": "The data submitted through the form."
+            },
+            "submittedAt": {
+                "type": "string",
+                "format": "date-time"
+            }
+        },
+        "required": ["pageId", "formData", "submittedAt"]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profiles, indexed by their unique Firebase Auth ID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching their Firebase Auth UID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/submissions/{submissionId}",
-        "definition": {
-          "entityName": "Submission",
-          "schema": {
-            "$ref": "#/backend/entities/Submission"
-          },
-          "description": "Stores form submissions for a specific user. Each submission is associated with a page.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user who owns the page and submissions."
-            },
-            {
-              "name": "submissionId",
-              "description": "The unique ID of the form submission."
-            }
-          ]
-        }
-      }
-    ]
+    "/users/{userId}": {
+        "schema": { "$ref": "#/entities/User" },
+        "description": "Stores user profiles, indexed by their unique Firebase Auth ID."
+    },
+    "/pages/{pageId}": {
+        "schema": { "$ref": "#/entities/Page" },
+        "description": "Stores all landing pages created by users. Private and editable by owners."
+    },
+    "/publishedPages/{pageId}": {
+        "schema": { "$ref": "#/entities/PublishedPage" },
+        "description": "Stores the public-facing, read-only content of published pages."
+    },
+    "/pages/{pageId}/submissions/{submissionId}": {
+        "schema": { "$ref": "#/entities/Submission" },
+        "description": "Stores form submissions for a specific page. Anyone can write to this collection."
+    }
   }
 }

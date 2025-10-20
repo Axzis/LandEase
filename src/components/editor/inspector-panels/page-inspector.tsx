@@ -1,14 +1,19 @@
+
 import { Settings } from 'lucide-react';
 import { BaseInspector } from './base-inspector';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { ImageUploader } from '../image-uploader';
 
 interface PageInspectorProps {
     backgroundColor: string;
     onUpdateBackgroundColor: (color: string) => void;
+    thumbnailUrl: string;
+    onUpdateThumbnailUrl: (url: string) => void;
 }
 
-export function PageInspector({ backgroundColor, onUpdateBackgroundColor }: PageInspectorProps) {
+export function PageInspector({ backgroundColor, onUpdateBackgroundColor, thumbnailUrl, onUpdateThumbnailUrl }: PageInspectorProps) {
   return (
     <div>
         <h3 className="text-lg font-semibold mb-4 border-b pb-2">Page Properties</h3>
@@ -30,6 +35,17 @@ export function PageInspector({ backgroundColor, onUpdateBackgroundColor }: Page
                     />
                 </div>
             </div>
+
+            <Separator />
+            
+            <div className="space-y-2">
+                <Label htmlFor="thumbnail-url">Thumbnail Image</Label>
+                <ImageUploader 
+                    value={thumbnailUrl}
+                    onChange={onUpdateThumbnailUrl}
+                />
+            </div>
+
 
             <div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg mt-8">
                 <Settings className="mx-auto h-8 w-8 mb-4" />
