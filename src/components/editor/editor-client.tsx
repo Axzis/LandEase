@@ -563,11 +563,23 @@ export function EditorClient({ pageId }: EditorClientProps) {
           </div>
         </header>
         <div className="flex-grow flex overflow-hidden">
-          <aside className="w-80 bg-background border-r flex-shrink-0 basis-80 overflow-y-auto flex flex-col">
+          <aside className="w-80 bg-background border-r flex-shrink-0 basis-80 overflow-y-auto">
             <ComponentPalette />
-            <Separator />
-            <div className="flex-grow overflow-y-auto">
-              <InspectorPanel
+          </aside>
+          <div className="flex-grow flex flex-col overflow-hidden">
+            <main className="flex-grow overflow-auto">
+              <Canvas
+                content={content}
+                onSelectComponent={setSelectedComponent}
+                selectedComponent={selectedComponent}
+                onDeleteComponent={deleteComponent}
+                onAddComponent={handleAddComponent}
+                onMoveComponent={handleMoveComponent}
+                pageBackgroundColor={pageBackgroundColor}
+              />
+            </main>
+            <aside className="bg-background border-t shrink-0 basis-80 overflow-y-auto">
+               <InspectorPanel
                 selectedComponent={selectedComponent}
                 onUpdateComponent={updateComponentProps}
                 onClearSelection={() => setSelectedComponent(null)}
@@ -577,23 +589,10 @@ export function EditorClient({ pageId }: EditorClientProps) {
                   setIsDirty(true);
                 }}
               />
-            </div>
-          </aside>
-          <main className="flex-grow overflow-auto">
-            <Canvas
-              content={content}
-              onSelectComponent={setSelectedComponent}
-              selectedComponent={selectedComponent}
-              onDeleteComponent={deleteComponent}
-              onAddComponent={handleAddComponent}
-              onMoveComponent={handleMoveComponent}
-              pageBackgroundColor={pageBackgroundColor}
-            />
-          </main>
+            </aside>
+          </div>
         </div>
       </div>
     </TooltipProvider>
   );
 }
-
-    
