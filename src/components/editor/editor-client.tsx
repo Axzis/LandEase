@@ -135,7 +135,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
         if (component.id === id) return { component, parent: components, index: i };
         
         if (component.children) {
-            if (component.type === 'Columns') {
+            if (component.type === 'Columns' && typeof component.children === 'object' && !Array.isArray(component.children)) {
                 const columns = component.children as Record<string, PageComponent[]>;
                 for(const colKey in columns) {
                     const column = columns[colKey];
@@ -144,7 +144,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                         return { ...found, parentComponent: component };
                     }
                 }
-            } else { // Section
+            } else if (Array.isArray(component.children)) { // Section
                 const found = findComponent(component.children as PageComponent[], id);
                 if (found.component) {
                     return { ...found, parentComponent: component };
@@ -177,12 +177,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
           return true;
         }
         if (component.children) {
-          if (component.type === 'Columns') {
+          if (component.type === 'Columns' && typeof component.children === 'object' && !Array.isArray(component.children)) {
             const columns = component.children as Record<string, PageComponent[]>;
             for (const colKey in columns) {
               if (updateRecursively(columns[colKey])) return true;
             }
-          } else {
+          } else if (Array.isArray(component.children)) {
             if (updateRecursively(component.children as PageComponent[])) return true;
           }
         }
@@ -203,14 +203,14 @@ export function EditorClient({ pageId }: EditorClientProps) {
         return items.filter(item => {
             if (item.id === id) return false;
             if (item.children) {
-                if (item.type === 'Columns') {
+                if (item.type === 'Columns' && typeof item.children === 'object' && !Array.isArray(item.children)) {
                     const newChildren: Record<string, PageComponent[]> = {};
                     const columns = item.children as Record<string, PageComponent[]>;
                     for(const colKey in columns) {
                         newChildren[colKey] = deleteRecursively(columns[colKey]);
                     }
                     item.children = newChildren;
-                } else {
+                } else if (Array.isArray(item.children)) {
                     item.children = deleteRecursively(item.children as PageComponent[]);
                 }
             }
@@ -242,7 +242,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
 
       return items.map(item => {
         if (item.id === parentId) {
-            if (item.type === 'Columns' && item.children && columnIndex !== undefined) {
+            if (item.type === 'Columns' && item.children && typeof item.children === 'object' && !Array.isArray(item.children) && columnIndex !== undefined) {
                 const newChildren = {...(item.children as Record<string, PageComponent[]>)};
                 const colKey = String(columnIndex);
                 const targetColumn = newChildren[colKey] || [];
@@ -272,15 +272,16 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 return { ...item, children: newChildren };
             }
         } else if (item.children) {
-            if (item.type === 'Columns') {
+            if (item.type === 'Columns' && typeof item.children === 'object' && !Array.isArray(item.children)) {
                  const newChildren: Record<string, PageComponent[]> = {};
                  const columns = item.children as Record<string, PageComponent[]>;
                  for(const colKey in columns) {
                     newChildren[colKey] = addRecursively(columns[colKey]);
                  }
                  return { ...item, children: newChildren };
+            } else if (Array.isArray(item.children)) {
+                return { ...item, children: addRecursively(item.children as PageComponent[]) };
             }
-            return { ...item, children: addRecursively(item.children as PageComponent[]) };
         }
         return item;
       });
@@ -303,14 +304,14 @@ export function EditorClient({ pageId }: EditorClientProps) {
           return false;
         }
         if (item.children) {
-           if (item.type === 'Columns') {
+           if (item.type === 'Columns' && typeof item.children === 'object' && !Array.isArray(item.children)) {
                const newChildren: Record<string, PageComponent[]> = {};
                const columns = item.children as Record<string, PageComponent[]>;
                for(const colKey in columns) {
                   newChildren[colKey] = removeComponent(columns[colKey]);
                }
                item.children = newChildren;
-           } else {
+           } else if (Array.isArray(item.children)) {
                item.children = removeComponent(item.children as PageComponent[]);
            }
         }
@@ -325,7 +326,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
       if (parentId) {
         return items.map(item => {
           if (item.id === parentId) {
-            if (item.type === 'Columns' && item.children && columnIndex !== undefined) {
+            if (item.type === 'Columns' && item.children && typeof item.children === 'object' && !Array.isArray(item.children) && columnIndex !== undefined) {
                 const newChildren = {...(item.children as Record<string, PageComponent[]>)};
                 const colKey = String(columnIndex);
                 const targetColumn = newChildren[colKey] || [];
@@ -356,15 +357,16 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 return { ...item, children: newChildren };
             }
           } else if (item.children) {
-            if (item.type === 'Columns') {
+            if (item.type === 'Columns' && typeof item.children === 'object' && !Array.isArray(item.children)) {
                 const newChildren: Record<string, PageComponent[]> = {};
                 const columns = item.children as Record<string, PageComponent[]>;
                 for(const colKey in columns) {
                     newChildren[colKey] = insertComponent(columns[colKey]);
                 }
                 return { ...item, children: newChildren };
+            } else if (Array.isArray(item.children)) {
+                return { ...item, children: insertComponent(item.children as PageComponent[]) };
             }
-            return { ...item, children: insertComponent(item.children as PageComponent[]) };
           }
           return item;
         });

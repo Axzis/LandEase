@@ -1,4 +1,3 @@
-
 'use client';
 
 import { cn } from '@/lib/utils';
@@ -130,7 +129,8 @@ export function ComponentWrapper({
             const colIndexStr = columnEl.getAttribute('data-column-index');
             finalColumnIndex = colIndexStr ? parseInt(colIndexStr, 10) : undefined;
         } else {
-            finalColumnIndex = 0; // Default to first column if not specified
+            // For sections, default to no column index
+            finalColumnIndex = undefined;
         }
 
       } else {

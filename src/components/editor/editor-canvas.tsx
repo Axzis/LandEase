@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import React, { useState } from 'react';
 import { Rocket } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Button as UIButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,7 +35,6 @@ const getEmbedUrl = (url: string): string | null => {
 }
 
 const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: string, title: string, description: string, buttonText: string }) => {
-    const { user } = useUser();
     const firestore = useFirestore();
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -43,29 +42,42 @@ const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: 
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!pageId || !user?.uid) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Cannot submit form. Page or user information is missing.' });
+        if (!pageId) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Cannot submit form. Page information is missing.' });
             return;
         }
         
         setIsLoading(true);
 
-        try {
-            await addDoc(collection(firestore, `users/${user.uid}/submissions`), {
-                pageId: pageId,
-                pageName: pageName,
-                formData: { email },
-                submittedAt: serverTimestamp(),
+        const newSubmission = {
+            pageId: pageId,
+            pageName: pageName,
+            formData: { email },
+            submittedAt: serverTimestamp(),
+        };
+
+        // Note: The path here assumes a top-level 'submissions' collection.
+        // A user-specific path might be `users/${pageOwnerId}/submissions`.
+        const submissionCollectionRef = collection(firestore, `submissions`);
+
+        addDoc(submissionCollectionRef, newSubmission)
+            .then(() => {
+                toast({ title: 'Success!', description: 'Your submission has been received.' });
+                setEmail('');
+            })
+            .catch(error => {
+                const permissionError = new FirestorePermissionError({
+                    path: submissionCollectionRef.path,
+                    operation: 'create',
+                    requestResourceData: newSubmission,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            })
+            .finally(() => {
+                setIsLoading(false);
             });
-            toast({ title: 'Success!', description: 'Your submission has been received.'});
-            setEmail('');
-        } catch (error) {
-            console.error("Error submitting form:", error);
-            toast({ variant: 'destructive', title: 'Submission Error', description: 'Could not submit your response. Please try again.' });
-        } finally {
-            setIsLoading(false);
-        }
     };
+
 
     return (
         <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto bg-card p-8 rounded-lg shadow-md border">
@@ -94,7 +106,7 @@ const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: 
 }
 
 // A map to dynamically render components based on their type
-const componentMap: { [key: string]: React.ComponentType<any> } = {
+const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
     Section: React.forwardRef<HTMLElement, { backgroundColor: string, padding: string, display: string, flexDirection: string, alignItems: string, justifyContent: string, gap: string, children: React.ReactNode, [key: string]: any }>(({ backgroundColor, padding, display, flexDirection, alignItems, justifyContent, gap, children, ...rest }, ref) => {
         // Filter out props that are not valid for the DOM element
         const { readOnly, pageId, pageName, ...domRest } = rest;
@@ -211,8 +223,8 @@ const componentMap: { [key: string]: React.ComponentType<any> } = {
         const { ...domRest } = rest;
         return (
             <div ref={ref} style={{ padding }} {...domRest} className="w-full flex justify-center">
-                {readOnly ? (
-                    <PublicForm pageId={pageId!} pageName={pageName!} title={title} description={description} buttonText={buttonText} />
+                {readOnly && pageId && pageName ? (
+                    <PublicForm pageId={pageId} pageName={pageName} title={title} description={description} buttonText={buttonText} />
                 ) : (
                     <div className="w-full max-w-md mx-auto bg-card p-8 rounded-lg shadow-md border pointer-events-none">
                         <h3 className="text-2xl font-bold mb-2 text-card-foreground">{title}</h3>
@@ -375,7 +387,7 @@ function ColumnDropZone({ components, columnIndex, parentId, parentPath, ...prop
 
 interface EditorCanvasProps {
     content: PageContent;
-    onSelectComponent?: (id: string | null) => void;
+    onSelectComponent?: (id: string | null, path?: string) => void;
     selectedComponentId?: string | null;
     onDeleteComponent?: (id: string) => void;
     onAddComponent?: (type: ComponentType, parentId: string | null, targetId: string | null, position: 'top' | 'bottom', columnIndex?: number) => void;
