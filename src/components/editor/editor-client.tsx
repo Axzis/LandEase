@@ -124,10 +124,6 @@ export function EditorClient({ pageId }: EditorClientProps) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedComponent, content]); // Depend on content to get the latest version
-
-  const handleSelectComponent = (component: PageComponent | null) => {
-    setSelectedComponent(component);
-  };
   
   const updateComponentProps = (id: string, newProps: any) => {
     const newContent = JSON.parse(JSON.stringify(content));
@@ -574,7 +570,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
               <InspectorPanel
                 selectedComponent={selectedComponent}
                 onUpdateComponent={updateComponentProps}
-                onClearSelection={() => handleSelectComponent(null)}
+                onClearSelection={() => setSelectedComponent(null)}
                 pageBackgroundColor={pageBackgroundColor}
                 onUpdatePageBackgroundColor={(color) => {
                   setPageBackgroundColor(color);
@@ -586,7 +582,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
           <main className="flex-grow overflow-auto">
             <Canvas
               content={content}
-              onSelectComponent={handleSelectComponent}
+              onSelectComponent={setSelectedComponent}
               selectedComponent={selectedComponent}
               onDeleteComponent={deleteComponent}
               onAddComponent={handleAddComponent}
@@ -599,3 +595,5 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
+
+    
