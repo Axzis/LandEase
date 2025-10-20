@@ -11,7 +11,7 @@ import { ComponentPalette } from './component-palette';
 import { Canvas } from './canvas';
 import { InspectorPanel } from './inspector-panel';
 import { Button } from '../ui/button';
-import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, ChevronsUpDown, Settings } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, ChevronsUpDown, Settings, SlidersHorizontal } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -91,6 +91,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const { toast } = useToast();
   const router = useRouter();
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(true);
   
   useEffect(() => {
     if (pageData) {
@@ -566,9 +567,22 @@ export function EditorClient({ pageId }: EditorClientProps) {
           </div>
         </header>
         <div className="flex-grow flex overflow-hidden">
-          <aside className="w-80 bg-background border-r flex-shrink-0 basis-80 overflow-y-auto">
-            <ComponentPalette />
-          </aside>
+          <Collapsible open={isPaletteOpen} onOpenChange={setIsPaletteOpen} className="bg-background border-r flex-shrink-0 data-[state=closed]:w-14 transition-all duration-300">
+            <CollapsibleTrigger asChild>
+               <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b">
+                    <div className="flex items-center gap-2">
+                        <SlidersHorizontal className="h-4 w-4"/>
+                        <span className="data-[state=closed]:hidden">Komponen</span>
+                    </div>
+                    <ChevronsUpDown className="h-4 w-4 data-[state=closed]:hidden" />
+                </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent asChild>
+                <div className="w-80 basis-80 overflow-y-auto">
+                    <ComponentPalette />
+                </div>
+            </CollapsibleContent>
+          </Collapsible>
           <div className="flex-grow flex flex-col overflow-hidden">
             <main className="flex-grow overflow-auto">
               <Canvas
@@ -586,7 +600,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                     <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b">
                         <div className="flex items-center gap-2">
                             <Settings className="h-4 w-4"/>
-                            <span>Properties</span>
+                            <span>Properti</span>
                         </div>
                         <ChevronsUpDown className="h-4 w-4" />
                     </button>
@@ -610,3 +624,5 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
+
+    

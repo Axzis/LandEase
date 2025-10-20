@@ -22,7 +22,7 @@ export function HeadingInspector({ component, onUpdate }: HeadingInspectorProps)
   return (
     <BaseInspector title="Heading">
       <div className="space-y-2">
-        <Label htmlFor={`text-${id}`}>Text</Label>
+        <Label htmlFor={`text-${id}`}>Teks</Label>
         <Input
           id={`text-${id}`}
           value={text}
@@ -73,3 +73,5 @@ export function HeadingInspector({ component, onUpdate }: HeadingInspectorProps)
     </BaseInspector>
   );
 }
+
+    
