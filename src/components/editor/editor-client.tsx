@@ -63,7 +63,7 @@ const createNewComponent = (type: ComponentType): PageComponent => {
     case 'Button':
       return { id, type: 'Button', props: { text: 'Click Me', href: '#', align: 'left', padding: '0px' } };
     case 'Image':
-      return { id, type: 'Image', props: { src: 'https://placehold.co/600x400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px' } };
+      return { id, type: 'Image', props: { src: 'https://picsum.photos/seed/2/600/400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px' } };
     case 'Navbar':
       return { id, type: 'Navbar', props: { backgroundColor: '#FFFFFF', logoText: 'LandEase', logoImageUrl: '', links: [{text: 'Home', href: '#'}, {text: 'About', href: '#'}, {text: 'Contact', href: '#'}] } };
     case 'Footer':
@@ -505,7 +505,7 @@ export function EditorClient({ pageData }: EditorClientProps) {
           <aside className="w-80 bg-background border-r flex-shrink-0 basis-80 overflow-y-auto flex flex-col">
             <ComponentPalette />
             <Separator />
-            <div className="flex-grow">
+            <div className="flex-grow overflow-y-auto">
               <InspectorPanel
                 selectedComponent={selectedComponent}
                 onUpdateComponent={updateComponentProps}

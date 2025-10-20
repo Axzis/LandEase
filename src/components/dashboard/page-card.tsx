@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -30,7 +31,7 @@ export function PageCard({ page }: PageCardProps) {
       </CardHeader>
       <CardContent className="p-0 aspect-video relative flex-grow overflow-hidden">
         <Image
-          src="https://placehold.co/400x225.png"
+          src="https://picsum.photos/seed/1/400/225"
           alt={`Preview of ${page.pageName}`}
           fill
           className="object-cover transition-transform duration-300 group-hover:scale-105"
