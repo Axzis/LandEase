@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BaseInspector } from './base-inspector';
 import { PaddingInspector } from './padding-inspector';
+import { AlignmentInspector } from './alignment-inspector';
 
 interface VideoInspectorProps {
   component: VideoComponent;
@@ -30,6 +31,7 @@ export function VideoInspector({ component, onUpdate }: VideoInspectorProps) {
             Paste a link from YouTube or Vimeo.
         </p>
       </div>
+      <AlignmentInspector component={component} onUpdate={onUpdate} />
       <PaddingInspector component={component} onUpdate={onUpdate} />
     </BaseInspector>
   );

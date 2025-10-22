@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BaseInspector } from './base-inspector';
 import { PaddingInspector } from './padding-inspector';
+import { AlignmentInspector } from './alignment-inspector';
 
 interface ImageInspectorProps {
   component: ImageComponent;
@@ -56,6 +57,7 @@ export function ImageInspector({ component, onUpdate }: ImageInspectorProps) {
           />
         </div>
       </div>
+      <AlignmentInspector component={component} onUpdate={onUpdate} />
       <PaddingInspector component={component} onUpdate={onUpdate} />
     </BaseInspector>
   );

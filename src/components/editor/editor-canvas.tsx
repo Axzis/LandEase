@@ -154,10 +154,10 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
             </div>
         );
     }),
-    Image: React.forwardRef<HTMLDivElement, { src: string, alt: string, width: number, height: number, padding: string, [key: string]: any }>(({ src, alt, width, height, padding, ...rest }, ref) => {
+    Image: React.forwardRef<HTMLDivElement, { src: string, alt: string, width: number, height: number, padding: string, align: string, [key: string]: any }>(({ src, alt, width, height, padding, align, ...rest }, ref) => {
         const { readOnly, pageId, pageName, ...domRest } = rest;
         return (
-            <div ref={ref} style={{ padding }} {...domRest}>
+            <div ref={ref} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })} style={{ padding }} {...domRest}>
                 <img src={src} alt={alt} style={{ width: `${width}px`, height: `${height}px` }} className="max-w-full" />
             </div>
         );
@@ -194,13 +194,13 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
             </footer>
         );
     }),
-    Video: React.forwardRef<HTMLDivElement, { src: string, padding: string, [key: string]: any }>(({ src, padding, ...rest }, ref) => {
+    Video: React.forwardRef<HTMLDivElement, { src: string, padding: string, align: string, [key: string]: any }>(({ src, padding, align, ...rest }, ref) => {
         const { readOnly, pageId, pageName, ...domRest } = rest;
         const embedUrl = getEmbedUrl(src);
         return (
-            <div ref={ref} style={{ padding }} {...domRest}>
+            <div ref={ref} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })} style={{ padding }} {...domRest}>
                 {embedUrl ? (
-                     <div className="aspect-w-16 aspect-h-9">
+                     <div className="aspect-w-16 aspect-h-9 w-full max-w-2xl">
                         <iframe
                             src={embedUrl}
                             title="Embedded video"
@@ -219,14 +219,14 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
             </div>
         )
     }),
-    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, title: string, description: string, buttonText: string, padding: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, title, description, buttonText, ...rest }, ref) => {
+    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, title: string, description: string, buttonText: string, padding: string, align: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, title, description, buttonText, align, ...rest }, ref) => {
         const { ...domRest } = rest;
         return (
-            <div ref={ref} style={{ padding }} {...domRest} className="w-full flex justify-center">
+            <div ref={ref} style={{ padding }} {...domRest} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })}>
                 {readOnly && pageId && pageName ? (
                     <PublicForm pageId={pageId} pageName={pageName} title={title} description={description} buttonText={buttonText} />
                 ) : (
-                    <div className="w-full max-w-md mx-auto bg-card p-8 rounded-lg shadow-md border pointer-events-none">
+                    <div className="w-full max-w-md bg-card p-8 rounded-lg shadow-md border pointer-events-none">
                         <h3 className="text-2xl font-bold mb-2 text-card-foreground">{title}</h3>
                         <p className="text-muted-foreground mb-6">{description}</p>
                         <div className="space-y-4">

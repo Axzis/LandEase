@@ -93,6 +93,7 @@ export interface ImageComponent extends BaseComponent {
     width: number;
     height: number;
     padding: string;
+    align: 'left' | 'center' | 'right';
   };
 }
 
@@ -101,6 +102,7 @@ export interface VideoComponent extends BaseComponent {
   props: {
     src: string;
     padding: string;
+    align: 'left' | 'center' | 'right';
   };
 }
 
@@ -111,6 +113,7 @@ export interface FormComponent extends BaseComponent {
     description: string;
     buttonText: string;
     padding: string;
+    align: 'left' | 'center' | 'right';
   };
 }
 

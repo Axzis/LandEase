@@ -56,15 +56,15 @@ const createNewComponent = (type: ComponentType): PageComponent => {
     case 'Button':
       return { id, type: 'Button', props: { text: 'Click Me', href: '#', align: 'left', padding: '0px' } };
     case 'Image':
-      return { id, type: 'Image', props: { src: 'https://picsum.photos/seed/1/600/400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px' } };
+      return { id, type: 'Image', props: { src: 'https://picsum.photos/seed/1/600/400', alt: 'Placeholder image', width: 600, height: 400, padding: '0px', align: 'center' } };
     case 'Navbar':
       return { id, type: 'Navbar', props: { backgroundColor: '#FFFFFF', logoText: 'LandEase', logoImageUrl: '', links: [{text: 'Home', href: '#'}, {text: 'About', href: '#'}, {text: 'Contact', href: '#'}] } };
     case 'Footer':
       return { id, type: 'Footer', props: { backgroundColor: '#1F2937', copyrightText: `© ${new Date().getFullYear()} Your Company. All rights reserved.` } };
     case 'Video':
-      return { id, type: 'Video', props: { src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', padding: '0px' } };
+      return { id, type: 'Video', props: { src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', padding: '0px', align: 'center' } };
     case 'Form':
-      return { id, type: 'Form', props: { title: 'Contact Us', description: 'Fill out the form below and we will get back to you.', buttonText: 'Submit', padding: '16px' } };
+      return { id, type: 'Form', props: { title: 'Contact Us', description: 'Fill out the form below and we will get back to you.', buttonText: 'Submit', padding: '16px', align: 'center' } };
     default:
       throw new Error(`Unknown component type: ${type}`);
   }

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { BaseInspector } from './base-inspector';
 import { PaddingInspector } from './padding-inspector';
 import { Textarea } from '@/components/ui/textarea';
+import { AlignmentInspector } from './alignment-inspector';
 
 interface FormInspectorProps {
   component: FormComponent;
@@ -46,7 +47,7 @@ export function FormInspector({ component, onUpdate }: FormInspectorProps) {
           onChange={(e) => onUpdate(id, { buttonText: e.target.value })}
         />
       </div>
-
+      <AlignmentInspector component={component} onUpdate={onUpdate} />
       <PaddingInspector component={component} onUpdate={onUpdate} />
     </BaseInspector>
   );
