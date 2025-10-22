@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, useDoc, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -92,6 +92,26 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const router = useRouter();
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
+  const [inspectorHeight, setInspectorHeight] = useState(250);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+
+  const handleResize = useCallback((e: MouseEvent) => {
+    const newHeight = window.innerHeight - e.clientY;
+    if (newHeight >= 100 && newHeight <= window.innerHeight * 0.8) {
+        setInspectorHeight(newHeight);
+    }
+  }, []);
+
+  const stopResize = useCallback(() => {
+    window.removeEventListener('mousemove', handleResize);
+    window.removeEventListener('mouseup', stopResize);
+  }, [handleResize]);
+
+  const startResize = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    window.addEventListener('mousemove', handleResize);
+    window.addEventListener('mouseup', stopResize);
+  }, [handleResize, stopResize]);
   
   useEffect(() => {
     if (pageData) {
@@ -585,9 +605,12 @@ export function EditorClient({ pageId }: EditorClientProps) {
                     pageBackgroundColor={pageBackgroundColor}
                 />
             </main>
-            <Collapsible open={isInspectorOpen} onOpenChange={setIsInspectorOpen} className="bg-background border-t shrink-0">
+            <Collapsible open={isInspectorOpen} onOpenChange={setIsInspectorOpen} className="bg-background border-t shrink-0" ref={inspectorRef}>
+                <div onMouseDown={startResize} className="w-full h-2 cursor-row-resize flex items-center justify-center bg-background hover:bg-secondary transition-colors">
+                  <div className="w-10 h-1 rounded-full bg-border"></div>
+                </div>
                 <CollapsibleTrigger asChild>
-                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b hover:bg-secondary">
+                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b border-t hover:bg-secondary">
                         <div className="flex items-center gap-2">
                             <Settings className="h-4 w-4"/>
                             <span>Properti</span>
@@ -595,7 +618,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                         <ChevronsUpDown className="h-4 w-4" />
                     </button>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="overflow-y-auto max-h-80">
+                <CollapsibleContent style={{ height: `${inspectorHeight}px` }} className="overflow-y-auto">
                     <InspectorPanel
                         selectedComponent={selectedComponent}
                         onUpdateComponent={updateComponentProps}
@@ -614,3 +637,5 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
+
+    
