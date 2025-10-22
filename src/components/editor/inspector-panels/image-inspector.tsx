@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { BaseInspector } from './base-inspector';
 import { PaddingInspector } from './padding-inspector';
 import { AlignmentInspector } from './alignment-inspector';
+import { ImagekitUploader } from '../imagekit-uploader';
+import { Separator } from '@/components/ui/separator';
 
 interface ImageInspectorProps {
   component: ImageComponent;
@@ -17,8 +19,16 @@ export function ImageInspector({ component, onUpdate }: ImageInspectorProps) {
   const { id, props } = component;
   const { src, alt, width, height } = props;
 
+  const handleUploadSuccess = (newSrc: string) => {
+    onUpdate(id, { src: newSrc });
+  };
+
   return (
     <BaseInspector title="Image">
+      <ImagekitUploader onUploadSuccess={handleUploadSuccess} />
+      
+      <Separator />
+
       <div className="space-y-2">
         <Label htmlFor={`src-${id}`}>Image URL</Label>
         <Input

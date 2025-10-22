@@ -1,0 +1,139 @@
+// src/components/editor/imagekit-uploader.tsx
+'use client';
+
+import { useState, useRef } from 'react';
+import { IKCore } from 'imagekit-javascript';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, Upload } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface ImagekitUploaderProps {
+  onUploadSuccess: (url: string) => void;
+}
+
+let ikInstance: IKCore | null = null;
+
+const getImageKit = () => {
+    if (ikInstance) {
+        return ikInstance;
+    }
+    ikInstance = new IKCore({
+        urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!,
+        sdkVersion: `react-1.0.0`
+    });
+    return ikInstance;
+};
+
+export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      toast({
+        variant: 'destructive',
+        title: 'Tidak ada file yang dipilih',
+        description: 'Silakan pilih file gambar untuk diunggah.',
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const authResponse = await fetch('/api/imagekit/auth');
+      if (!authResponse.ok) {
+        throw new Error('Gagal mendapatkan autentikasi dari server.');
+      }
+      const authData = await authResponse.json();
+
+      const imagekit = getImageKit();
+      imagekit.upload(
+        {
+          file: selectedFile,
+          fileName: selectedFile.name,
+          ...authData,
+          useUniqueFileName: true,
+          onUploadProgress: (progress) => {
+            setUploadProgress(progress.loaded / progress.total * 100);
+          },
+        },
+        (err, result) => {
+          setIsUploading(false);
+          if (err) {
+            console.error('ImageKit upload error:', err);
+            toast({
+              variant: 'destructive',
+              title: 'Unggah Gagal',
+              description: err.message || 'Terjadi kesalahan saat mengunggah gambar.',
+            });
+          } else if (result) {
+            toast({
+              title: 'Unggah Berhasil!',
+              description: 'Gambar Anda telah berhasil diunggah.',
+            });
+            onUploadSuccess(result.url);
+            setSelectedFile(null); // Clear selection after successful upload
+            if(fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+          }
+        }
+      );
+    } catch (error) {
+      setIsUploading(false);
+      const message = error instanceof Error ? error.message : 'Terjadi kesalahan tidak dikenal.';
+      console.error('Upload process error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Proses Unggah Gagal',
+        description: message,
+      });
+    }
+  };
+  
+  return (
+    <div className="space-y-3 p-3 border rounded-lg bg-secondary/50">
+        <Label>Manajemen Gambar</Label>
+        <Input 
+            type="file" 
+            accept="image/*" 
+            onChange={handleFileChange}
+            ref={fileInputRef}
+            className="text-sm"
+        />
+        {selectedFile && (
+            <>
+                <Button 
+                    onClick={handleUpload} 
+                    disabled={isUploading} 
+                    className="w-full"
+                >
+                    {isUploading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Upload className="mr-2 h-4 w-4" />
+                    )}
+                    {isUploading ? `Mengunggah... ${Math.round(uploadProgress)}%` : `Unggah ${selectedFile.name}`}
+                </Button>
+                {isUploading && <Progress value={uploadProgress} className="h-2" />}
+            </>
+        )}
+    </div>
+  );
+}
