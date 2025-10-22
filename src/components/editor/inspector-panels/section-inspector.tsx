@@ -1,3 +1,4 @@
+
 'use client';
 
 import { SectionComponent } from '@/lib/types';
@@ -62,7 +63,7 @@ export function SectionInspector({ component, onUpdate }: SectionInspectorProps)
       </div>
 
       {display === 'flex' && (
-        <>
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor={`flexDirection-${id}`}>Direction</Label>
             <Select value={flexDirection} onValueChange={(value) => onUpdate(id, { flexDirection: value })}>
@@ -70,14 +71,24 @@ export function SectionInspector({ component, onUpdate }: SectionInspectorProps)
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="row">Row (Horizontal)</SelectItem>
-                <SelectItem value="column">Column (Vertical)</SelectItem>
+                <SelectItem value="row">Row</SelectItem>
+                <SelectItem value="column">Column</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`justifyContent-${id}`}>Justify Content</Label>
+            <Label htmlFor={`gap-${id}`}>Gap</Label>
+            <Input
+              id={`gap-${id}`}
+              value={gap}
+              onChange={(e) => onUpdate(id, { gap: e.target.value })}
+              placeholder='16px'
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={`justifyContent-${id}`}>Justify</Label>
             <Select value={justifyContent} onValueChange={(value) => onUpdate(id, { justifyContent: value })}>
               <SelectTrigger id={`justifyContent-${id}`}>
                 <SelectValue />
@@ -86,14 +97,14 @@ export function SectionInspector({ component, onUpdate }: SectionInspectorProps)
                 <SelectItem value="flex-start">Start</SelectItem>
                 <SelectItem value="center">Center</SelectItem>
                 <SelectItem value="flex-end">End</SelectItem>
-                <SelectItem value="space-between">Space Between</SelectItem>
-                <SelectItem value="space-around">Space Around</SelectItem>
+                <SelectItem value="space-between">Between</SelectItem>
+                <SelectItem value="space-around">Around</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`alignItems-${id}`}>Align Items</Label>
+            <Label htmlFor={`alignItems-${id}`}>Align</Label>
             <Select value={alignItems} onValueChange={(value) => onUpdate(id, { alignItems: value })}>
               <SelectTrigger id={`alignItems-${id}`}>
                 <SelectValue />
@@ -106,16 +117,7 @@ export function SectionInspector({ component, onUpdate }: SectionInspectorProps)
               </SelectContent>
             </Select>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`gap-${id}`}>Gap (e.g. 16px, 1rem)</Label>
-            <Input
-              id={`gap-${id}`}
-              value={gap}
-              onChange={(e) => onUpdate(id, { gap: e.target.value })}
-            />
-          </div>
-        </>
+        </div>
       )}
     </BaseInspector>
   );

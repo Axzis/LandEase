@@ -53,31 +53,46 @@ export function TextInspector({ component, onUpdate }: TextInspectorProps) {
       <AITextGenerator onGeneratedText={(newText) => onUpdate(id, { text: newText })} />
       
       <Separator />
-      
-      <div className="space-y-2">
-        <Label>Styling</Label>
-        <div className="flex gap-2">
-          <Button
-            variant={fontWeight === 'bold' ? 'secondary' : 'outline'}
-            size="icon"
-            onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}
-          >
-            <Bold className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={fontStyle === 'italic' ? 'secondary' : 'outline'}
-            size="icon"
-            onClick={() => toggleStyle('fontStyle', 'italic', 'normal')}
-          >
-            <Italic className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={textDecoration === 'line-through' ? 'secondary' : 'outline'}
-            size="icon"
-            onClick={() => toggleStyle('textDecoration', 'line-through', 'none')}
-          >
-            <Strikethrough className="h-4 w-4" />
-          </Button>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label>Styling</Label>
+          <div className="flex gap-2">
+            <Button
+              variant={fontWeight === 'bold' ? 'secondary' : 'outline'}
+              size="icon"
+              onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}
+            >
+              <Bold className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={fontStyle === 'italic' ? 'secondary' : 'outline'}
+              size="icon"
+              onClick={() => toggleStyle('fontStyle', 'italic', 'normal')}
+            >
+              <Italic className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={textDecoration === 'line-through' ? 'secondary' : 'outline'}
+              size="icon"
+              onClick={() => toggleStyle('textDecoration', 'line-through', 'none')}
+            >
+              <Strikethrough className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`align-${id}`}>Alignment</Label>
+          <Select value={align} onValueChange={(value) => onUpdate(id, { align: value })}>
+            <SelectTrigger id={`align-${id}`}>
+              <SelectValue placeholder="Select alignment" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="left">Left</SelectItem>
+              <SelectItem value="center">Center</SelectItem>
+              <SelectItem value="right">Right</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
       
@@ -95,19 +110,6 @@ export function TextInspector({ component, onUpdate }: TextInspectorProps) {
         </Select>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor={`align-${id}`}>Alignment</Label>
-        <Select value={align} onValueChange={(value) => onUpdate(id, { align: value })}>
-          <SelectTrigger id={`align-${id}`}>
-            <SelectValue placeholder="Select alignment" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="left">Left</SelectItem>
-            <SelectItem value="center">Center</SelectItem>
-            <SelectItem value="right">Right</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
       <PaddingInspector component={component} onUpdate={onUpdate} />
     </BaseInspector>
   );
