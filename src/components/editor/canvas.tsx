@@ -5,7 +5,6 @@ import { EditorCanvas } from './editor-canvas';
 import { PageContent, PageComponent, ComponentType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import React, { useState } from 'react';
-import { InspectorPanel } from './inspector-panel';
 
 interface CanvasProps {
   content: PageContent;
@@ -70,8 +69,8 @@ export function Canvas({ content, onSelectComponent, selectedComponent, onDelete
        {content.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">
-                  <p className="font-semibold">Canvas is empty.</p>
-                  <p>Drag components from the left panel and drop them here.</p>
+                  <p className="font-semibold">Kanvas kosong.</p>
+                  <p>Seret komponen dari panel kiri dan letakkan di sini.</p>
               </div>
           </div>
       )}

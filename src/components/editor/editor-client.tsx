@@ -9,7 +9,6 @@ import { useRouter } from 'next/navigation';
 
 import { PageContent, PageComponent, ComponentType } from '@/lib/types';
 import { ComponentPalette } from './component-palette';
-import { Canvas } from './canvas';
 import { InspectorPanel } from './inspector-panel';
 import { Button } from '../ui/button';
 import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, ChevronsUpDown, Settings, SlidersHorizontal } from 'lucide-react';
@@ -19,7 +18,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Separator } from '../ui/separator';
 import { Switch } from '../ui/switch';
 import { Label } from '../ui/label';
 import Link from 'next/link';
@@ -35,6 +33,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Canvas } from './canvas';
 
 
 interface EditorClientProps {
@@ -368,7 +367,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
   };
 
 
-  const handleSave = async () => {
+  const handleSave = async (publishedState = isPublished) => {
     if (!pageDocRef || !user) return;
     setIsSaving(true);
     const dataToSave = {
@@ -377,14 +376,14 @@ export function EditorClient({ pageId }: EditorClientProps) {
       content: JSON.parse(JSON.stringify(content)),
       lastUpdated: serverTimestamp(),
       pageBackgroundColor,
-      published: isPublished
+      published: publishedState
     };
 
     setDoc(pageDocRef, dataToSave, { merge: true })
       .then(() => {
         toast({
-          title: 'Page Saved Successfully!',
-          description: 'Your changes have been saved.',
+          title: 'Halaman Berhasil Disimpan!',
+          description: 'Perubahan Anda telah disimpan.',
         });
         setIsDirty(false);
       })
@@ -403,26 +402,22 @@ export function EditorClient({ pageId }: EditorClientProps) {
 
   const handlePublishToggle = (published: boolean) => {
     setIsPublished(published);
-    setIsDirty(true); // Mark as dirty to enable saving
-    // Auto-save on publish toggle
-    const dataToSave = {
-      userId: user?.uid,
-      pageName,
-      content: JSON.parse(JSON.stringify(content)),
-      lastUpdated: serverTimestamp(),
-      pageBackgroundColor,
-      published: published
-    };
-
+    setIsDirty(true);
+    
     if (!pageDocRef || !user) return;
+
+    const dataToSave = {
+      published: published,
+      lastUpdated: serverTimestamp(),
+    };
 
     setDoc(pageDocRef, dataToSave, { merge: true })
         .then(() => {
             toast({
-                title: `Page ${published ? 'Published' : 'Unpublished'}`,
-                description: `Your page is now ${published ? 'live' : 'private'}.`,
+                title: `Halaman ${published ? 'Diterbitkan' : 'Dibatalkan Publikasinya'}`,
+                description: `Halaman Anda sekarang ${published ? 'tayang' : 'pribadi'}.`,
             });
-            setIsDirty(false);
+            setIsDirty(false); // Mark as clean after successful toggle save
         })
         .catch((error) => {
             const permissionError = new FirestorePermissionError({
@@ -431,8 +426,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 requestResourceData: dataToSave,
             });
             errorEmitter.emit('permission-error', permissionError);
-            // Revert the switch state on failure
-            setIsPublished(!published);
+            setIsPublished(!published); // Revert switch state on failure
         });
   }
 
@@ -453,29 +447,25 @@ export function EditorClient({ pageId }: EditorClientProps) {
     );
   }
   
-  // This condition handles the case where a non-owner tries to access the editor url.
-  // The useDoc hook will throw a permission error, which is caught and set in pageError.
-  // We can then check for the user and see if they match the page's user ID.
   if (pageData && user && pageData.userId !== user.uid) {
      return (
       <div className="flex h-screen w-full items-center justify-center">
           <div className="text-center p-4">
-              <h2 className="text-2xl font-bold text-destructive mb-2">Access Denied</h2>
-              <p className="text-muted-foreground max-w-md mx-auto">You do not have permission to edit this page.</p>
-              <Button onClick={() => router.push('/dashboard')} className="mt-4">Go to Dashboard</Button>
+              <h2 className="text-2xl font-bold text-destructive mb-2">Akses Ditolak</h2>
+              <p className="text-muted-foreground max-w-md mx-auto">Anda tidak memiliki izin untuk mengedit halaman ini.</p>
+              <Button onClick={() => router.push('/dashboard')} className="mt-4">Ke Dasbor</Button>
           </div>
       </div>
     )
   }
 
-  // This handles general errors, including the permission error for non-owners.
   if (pageError) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
           <div className="text-center p-4">
-              <h2 className="text-2xl font-bold text-destructive mb-2">Error Loading Page</h2>
-              <p className="text-muted-foreground max-w-md mx-auto">Could not load page data. You may not have permission to view this page, or it may have been deleted.</p>
-              <Button onClick={() => router.push('/dashboard')} className="mt-4">Go to Dashboard</Button>
+              <h2 className="text-2xl font-bold text-destructive mb-2">Gagal Memuat Halaman</h2>
+              <p className="text-muted-foreground max-w-md mx-auto">Tidak dapat memuat data halaman. Anda mungkin tidak memiliki izin atau halaman tersebut telah dihapus.</p>
+              <Button onClick={() => router.push('/dashboard')} className="mt-4">Ke Dasbor</Button>
           </div>
       </div>
     )
@@ -508,7 +498,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>You have unsaved changes</p>
+                <p>Anda memiliki perubahan yang belum disimpan</p>
               </TooltipContent>
             </Tooltip>
 
@@ -516,7 +506,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
                  <Button variant="outline" size="sm" asChild>
                     <Link href={publicUrl} target="_blank">
                         <LinkIcon className="mr-2 h-4 w-4" />
-                        View Live
+                        Lihat Halaman
                     </Link>
                 </Button>
             )}
@@ -525,77 +515,79 @@ export function EditorClient({ pageId }: EditorClientProps) {
                 <AlertDialogTrigger asChild>
                     <Button variant="secondary" size="sm">
                         <Globe className="mr-2 h-4 w-4" />
-                        Publish
+                        Publikasikan
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                    <AlertDialogTitle>Publish Settings</AlertDialogTitle>
+                    <AlertDialogTitle>Pengaturan Publikasi</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Publishing your page makes it accessible to anyone with the public URL. 
-                        You can unpublish it at any time. Your changes are saved automatically when you toggle publishing.
+                        Mempublikasikan halaman Anda akan membuatnya dapat diakses oleh siapa saja dengan URL publik. 
+                        Anda dapat membatalkan publikasi kapan saja.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="flex items-center space-x-2 my-4">
                         <Switch id="publish-toggle" checked={isPublished} onCheckedChange={handlePublishToggle} disabled={isSaving} />
-                        <Label htmlFor="publish-toggle">{isPublished ? 'Published' : 'Not Published'}</Label>
+                        <Label htmlFor="publish-toggle">{isPublished ? 'Diterbitkan' : 'Tidak Diterbitkan'}</Label>
                     </div>
                     {isPublished && publicUrl && (
                         <div className="space-y-2">
-                           <Label>Public URL</Label>
+                           <Label>URL Publik</Label>
                            <div className="flex items-center gap-2">
                             <input readOnly value={publicUrl} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                             <Button variant="outline" size="sm" onClick={() => {
                                 navigator.clipboard.writeText(publicUrl);
-                                toast({ title: 'Copied to clipboard!' });
-                            }}>Copy</Button>
+                                toast({ title: 'Disalin ke papan klip!' });
+                            }}>Salin</Button>
                            </div>
                         </div>
                     )}
                     <AlertDialogFooter>
-                    <AlertDialogCancel>Close</AlertDialogCancel>
+                    <AlertDialogCancel>Tutup</AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
 
-            <Button onClick={handleSave} disabled={isSaving || !isDirty}>
+            <Button onClick={() => handleSave()} disabled={isSaving || !isDirty}>
               {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? 'Menyimpan...' : 'Simpan'}
             </Button>
           </div>
         </header>
         <div className="flex-grow flex overflow-hidden">
-          <Collapsible open={isPaletteOpen} onOpenChange={setIsPaletteOpen} className="bg-background border-r flex-shrink-0 data-[state=closed]:w-14 transition-all duration-300">
-            <CollapsibleTrigger asChild>
-               <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b">
-                    <div className="flex items-center gap-2">
-                        <SlidersHorizontal className="h-4 w-4"/>
-                        <span className="data-[state=closed]:hidden">Komponen</span>
-                    </div>
-                    <ChevronsUpDown className="h-4 w-4 data-[state=closed]:hidden" />
-                </button>
-            </CollapsibleTrigger>
-            <CollapsibleContent asChild>
-                <div className="w-80 basis-80 overflow-y-auto">
-                    <ComponentPalette />
-                </div>
-            </CollapsibleContent>
-          </Collapsible>
+          <aside className='bg-background border-r'>
+            <Collapsible open={isPaletteOpen} onOpenChange={setIsPaletteOpen} className="h-full flex flex-col">
+              <CollapsibleTrigger asChild>
+                 <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b hover:bg-secondary">
+                      <div className="flex items-center gap-2">
+                          <SlidersHorizontal className="h-4 w-4"/>
+                          <span className={`${!isPaletteOpen && "hidden"}`}>Komponen</span>
+                      </div>
+                      <ChevronsUpDown className={`h-4 w-4 ${!isPaletteOpen && "hidden"}`} />
+                  </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent asChild className='flex-grow'>
+                  <div className="w-80 basis-80 overflow-y-auto">
+                      <ComponentPalette />
+                  </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </aside>
           <div className="flex-grow flex flex-col overflow-hidden">
-            <main className="flex-grow overflow-auto">
-              <Canvas
-                content={content}
-                onSelectComponent={setSelectedComponent}
-                selectedComponent={selectedComponent}
-                onDeleteComponent={deleteComponent}
-                onAddComponent={handleAddComponent}
-                onMoveComponent={handleMoveComponent}
-                pageBackgroundColor={pageBackgroundColor}
-              />
+             <main className="flex-grow overflow-auto relative">
+                <Canvas
+                    content={content}
+                    onSelectComponent={setSelectedComponent}
+                    selectedComponent={selectedComponent}
+                    onDeleteComponent={deleteComponent}
+                    onAddComponent={handleAddComponent}
+                    onMoveComponent={handleMoveComponent}
+                    pageBackgroundColor={pageBackgroundColor}
+                />
             </main>
             <Collapsible open={isInspectorOpen} onOpenChange={setIsInspectorOpen} className="bg-background border-t shrink-0">
                 <CollapsibleTrigger asChild>
-                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b">
+                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b hover:bg-secondary">
                         <div className="flex items-center gap-2">
                             <Settings className="h-4 w-4"/>
                             <span>Properti</span>

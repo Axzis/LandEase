@@ -1,108 +1,116 @@
-
 {
   "entities": {
-    "Submission": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Submission",
+    "User": {
+      "title": "User",
+      "description": "Represents a user of the LandEase application.",
       "type": "object",
-      "description": "Represents a form submission from the frontend.",
       "properties": {
-        "id": {
+        "uid": {
           "type": "string",
-          "description": "Unique identifier for the submission."
+          "description": "Unique Firebase Authentication user ID."
         },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Page": {
+      "title": "Page",
+      "description": "Represents a landing page created by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this page."
+        },
+        "pageName": {
+          "type": "string",
+          "description": "The name of the landing page."
+        },
+        "content": {
+          "type": "array",
+          "description": "An array of component objects that make up the page."
+        },
+        "pageBackgroundColor": {
+          "type": "string",
+          "description": "The background color of the page."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the page is publicly accessible."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the page was created.",
+          "format": "date-time"
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "The timestamp when the page was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "pageName", "content", "published", "createdAt", "lastUpdated"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Represents a form submission from a public page.",
+      "type": "object",
+      "properties": {
         "pageId": {
           "type": "string",
           "description": "The ID of the page where the form was submitted."
         },
         "pageName": {
           "type": "string",
-          "description": "The name of the page where the form was submitted. Used to categorize submissions."
+          "description": "The name of the page, for easier identification."
         },
         "formData": {
           "type": "object",
-          "description": "Object containing the submitted form data."
+          "description": "Object containing the submitted form data (e.g., email)."
         },
         "submittedAt": {
           "type": "string",
-          "description": "The date and time when the form was submitted.",
+          "description": "The timestamp when the form was submitted.",
           "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "pageId",
-        "pageName",
-        "formData",
-        "submittedAt"
-      ]
-    },
-    "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
-      "type": "object",
-      "description": "Represents a user of the LandEase application.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the user.",
-          "format": "email"
-        }
-      },
-      "required": [
-        "id",
-        "email"
-      ]
+      "required": ["pageId", "pageName", "formData", "submittedAt"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profiles, indexed by their unique Firebase Auth ID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching their Firebase Auth UID."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
       },
-      {
-        "path": "/users/{userId}/submissions/{submissionId}",
-        "definition": {
-          "entityName": "Submission",
-          "schema": {
-            "$ref": "#/backend/entities/Submission"
-          },
-          "description": "Stores form submissions for a specific user. Each submission is associated with a page.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user who owns the page and submissions."
-            },
-            {
-              "name": "submissionId",
-              "description": "The unique ID of the form submission."
-            }
-          ]
-        }
-      }
-    ]
+      "description": "Stores user profile information, indexed by their Firebase Auth UID."
+    },
+    "/pages/{pageId}": {
+      "schema": {
+        "$ref": "#/entities/Page"
+      },
+      "description": "Stores all landing pages created by users. Each document is a single page."
+    },
+    "/users/{userId}/submissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/Submission"
+      },
+      "description": "Stores form submissions for a specific user, collected from their pages."
+    }
   }
 }

@@ -32,7 +32,7 @@ export function DashboardClient() {
   const [isCreatingPage, setIsCreatingPage] = useState(false);
 
   const pagesQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, 'pages'), where('userId', '==', user.uid));
   }, [firestore, user]);
 
