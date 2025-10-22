@@ -1,32 +1,18 @@
 // src/components/editor/imagekit-uploader.tsx
 'use client';
 
-import { useState, useRef } from 'react';
-import { IKCore } from 'imagekit-javascript';
+import { useState, useRef, useMemo } from 'react';
+import ImageKit from 'imagekit-javascript';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Upload } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface ImagekitUploaderProps {
   onUploadSuccess: (url: string) => void;
 }
-
-let ikInstance: IKCore | null = null;
-
-const getImageKit = () => {
-    if (ikInstance) {
-        return ikInstance;
-    }
-    ikInstance = new IKCore({
-        urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!,
-        sdkVersion: `react-1.0.0`
-    });
-    return ikInstance;
-};
 
 export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
@@ -34,6 +20,13 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const imagekit = useMemo(() => {
+    return new ImageKit({
+      urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!,
+      sdkVersion: `react-1.0.0`,
+    });
+  }, []);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -56,54 +49,53 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
     setUploadProgress(0);
 
     try {
-      const authResponse = await fetch('/api/imagekit/auth');
-      if (!authResponse.ok) {
-        throw new Error('Gagal mendapatkan autentikasi dari server.');
-      }
-      const authData = await authResponse.json();
-
-      const imagekit = getImageKit();
-      imagekit.upload(
-        {
-          file: selectedFile,
-          fileName: selectedFile.name,
-          ...authData,
-          useUniqueFileName: true,
-          onUploadProgress: (progress) => {
-            setUploadProgress(progress.loaded / progress.total * 100);
-          },
-        },
-        (err, result) => {
-          setIsUploading(false);
-          if (err) {
-            console.error('ImageKit upload error:', err);
-            toast({
-              variant: 'destructive',
-              title: 'Unggah Gagal',
-              description: err.message || 'Terjadi kesalahan saat mengunggah gambar.',
-            });
-          } else if (result) {
-            toast({
-              title: 'Unggah Berhasil!',
-              description: 'Gambar Anda telah berhasil diunggah.',
-            });
-            onUploadSuccess(result.url);
-            setSelectedFile(null); // Clear selection after successful upload
-            if(fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
-          }
+        const authResponse = await fetch('/api/imagekit/auth');
+        if (!authResponse.ok) {
+            throw new Error('Gagal mendapatkan parameter autentikasi.');
         }
-      );
+        const authenticationParameters = await authResponse.json();
+
+        imagekit.upload(
+            {
+              file: selectedFile,
+              fileName: selectedFile.name,
+              ...authenticationParameters,
+              useUniqueFileName: true,
+              onUploadProgress: (progress) => {
+                setUploadProgress(progress.loaded / progress.total * 100);
+              },
+            },
+            (err, result) => {
+              setIsUploading(false);
+              if (err) {
+                console.error('ImageKit upload error:', err);
+                toast({
+                  variant: 'destructive',
+                  title: 'Unggah Gagal',
+                  description: err.message || 'Terjadi kesalahan saat mengunggah gambar.',
+                });
+              } else if (result) {
+                toast({
+                  title: 'Unggah Berhasil!',
+                  description: 'Gambar Anda telah berhasil diunggah.',
+                });
+                onUploadSuccess(result.url);
+                setSelectedFile(null); // Clear selection after successful upload
+                if(fileInputRef.current) {
+                    fileInputRef.current.value = "";
+                }
+              }
+            }
+        );
     } catch (error) {
-      setIsUploading(false);
-      const message = error instanceof Error ? error.message : 'Terjadi kesalahan tidak dikenal.';
-      console.error('Upload process error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Proses Unggah Gagal',
-        description: message,
-      });
+        setIsUploading(false);
+        const message = error instanceof Error ? error.message : 'Terjadi kesalahan tidak dikenal.';
+        console.error('Upload process error:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Proses Unggah Gagal',
+            description: message,
+        });
     }
   };
   
