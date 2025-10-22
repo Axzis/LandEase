@@ -11,7 +11,7 @@ import { PageContent, PageComponent, ComponentType } from '@/lib/types';
 import { ComponentPalette } from './component-palette';
 import { InspectorPanel } from './inspector-panel';
 import { Button } from '../ui/button';
-import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, ChevronsUpDown, Settings, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Dot, Link as LinkIcon, Globe, Settings, SlidersHorizontal, PanelLeft, X } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -32,8 +32,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Canvas } from './canvas';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
 
 
 interface EditorClientProps {
@@ -90,28 +91,11 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const [isDirty, setIsDirty] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
-  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
-  const [isPaletteOpen, setIsPaletteOpen] = useState(true);
-  const [inspectorHeight, setInspectorHeight] = useState(250);
-  const inspectorRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
+  
+  const [leftPanel, setLeftPanel] = useState<'components' | null>(null);
+  const [rightPanel, setRightPanel] = useState<'properties' | null>(null);
 
-  const handleResize = useCallback((e: MouseEvent) => {
-    const newHeight = window.innerHeight - e.clientY;
-    if (newHeight >= 100 && newHeight <= window.innerHeight * 0.8) {
-        setInspectorHeight(newHeight);
-    }
-  }, []);
-
-  const stopResize = useCallback(() => {
-    window.removeEventListener('mousemove', handleResize);
-    window.removeEventListener('mouseup', stopResize);
-  }, [handleResize]);
-
-  const startResize = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    window.addEventListener('mousemove', handleResize);
-    window.addEventListener('mouseup', stopResize);
-  }, [handleResize, stopResize]);
   
   useEffect(() => {
     if (pageData) {
@@ -286,6 +270,10 @@ export function EditorClient({ pageId }: EditorClientProps) {
     setContent(prev => addRecursively(JSON.parse(JSON.stringify(prev))));
     setSelectedComponent(newComponent);
     setIsDirty(true);
+    if(isMobile) {
+      setLeftPanel(null);
+      setRightPanel('properties');
+    }
   };
 
   const handleMoveComponent = (draggedId: string, targetId: string | null, parentId: string | null, position: 'top' | 'bottom', columnIndex?: number) => {
@@ -466,113 +454,186 @@ export function EditorClient({ pageId }: EditorClientProps) {
     )
   }
 
+  const handleSelectComponent = (component: PageComponent | null) => {
+    setSelectedComponent(component);
+    if(isMobile && component) {
+      setRightPanel('properties');
+    }
+  }
+
+  const PalettePanel = () => (
+    <div className='w-full bg-background border-r h-full overflow-y-auto'>
+      <div className="p-2 flex items-center justify-between text-sm font-medium border-b">
+        <div className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4"/>
+            <span>Komponen</span>
+        </div>
+        {isMobile && <Button variant="ghost" size="icon" onClick={() => setLeftPanel(null)}><X className="h-4 w-4"/></Button>}
+      </div>
+      <ComponentPalette />
+    </div>
+  );
+
+  const PropertiesPanel = () => (
+    <div className='w-full bg-background border-l h-full overflow-y-auto'>
+       <div className="p-2 flex items-center justify-between text-sm font-medium border-b">
+          <div className="flex items-center gap-2">
+              <Settings className="h-4 w-4"/>
+              <span>Properti</span>
+          </div>
+          {isMobile && <Button variant="ghost" size="icon" onClick={() => setRightPanel(null)}><X className="h-4 w-4"/></Button>}
+        </div>
+      <InspectorPanel
+          selectedComponent={selectedComponent}
+          onUpdateComponent={updateComponentProps}
+          onClearSelection={() => setSelectedComponent(null)}
+          pageBackgroundColor={pageBackgroundColor}
+          onUpdatePageBackgroundColor={(color) => {
+          setPageBackgroundColor(color);
+          setIsDirty(true);
+          }}
+      />
+    </div>
+  )
+
 
   return (
     <TooltipProvider>
       <div className="flex flex-col h-screen bg-muted">
-        <header className="flex items-center justify-between h-16 px-4 border-b bg-background z-10 shrink-0">
-          <div className="flex items-center gap-4">
+        <header className="flex items-center justify-between h-16 px-2 md:px-4 border-b bg-background z-10 shrink-0">
+          <div className="flex items-center gap-2 md:gap-4">
             <Button variant="outline" size="icon" onClick={() => router.push('/dashboard')}>
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <input 
-              type="text" 
-              value={pageName} 
-              onChange={(e) => {
-                setPageName(e.target.value)
-                setIsDirty(true)
-              }}
-              className="font-semibold text-lg bg-transparent border-none focus:ring-0 p-0"
-            />
+            {isMobile ? (
+              <Sheet open={leftPanel === 'components'} onOpenChange={(isOpen) => setLeftPanel(isOpen ? 'components' : null)}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <PanelLeft className="h-5 w-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[300px] p-0">
+                  <PalettePanel />
+                </SheetContent>
+              </Sheet>
+            ) : (
+              <input 
+                type="text" 
+                value={pageName} 
+                onChange={(e) => {
+                  setPageName(e.target.value)
+                  setIsDirty(true)
+                }}
+                className="font-semibold text-lg bg-transparent border-none focus:ring-0 p-0"
+              />
+            )}
           </div>
-          <div className="flex items-center gap-4">
-            <Tooltip>
-              <TooltipTrigger>
-                <div className="relative">
-                  {isDirty && !isSaving && <Dot className="absolute -top-3 -right-3 h-8 w-8 text-primary animate-pulse" />}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Anda memiliki perubahan yang belum disimpan</p>
-              </TooltipContent>
-            </Tooltip>
 
-            {isPublished && publicUrl && (
-                 <Button variant="outline" size="sm" asChild>
-                    <Link href={publicUrl} target="_blank">
-                        <LinkIcon className="mr-2 h-4 w-4" />
-                        Lihat Halaman
-                    </Link>
-                </Button>
+          {!isMobile && (
+            <div className="flex-1 flex justify-center">
+              <input 
+                type="text" 
+                value={pageName} 
+                onChange={(e) => {
+                  setPageName(e.target.value)
+                  setIsDirty(true)
+                }}
+                className="font-semibold text-lg bg-transparent border-none focus:ring-0 p-0 text-center"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 md:gap-4">
+             {isMobile ? (
+              <Sheet open={rightPanel === 'properties'} onOpenChange={(isOpen) => setRightPanel(isOpen ? 'properties' : null)}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <Settings className="h-5 w-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="w-[300px] p-0">
+                  <PropertiesPanel />
+                </SheetContent>
+              </Sheet>
+            ) : (
+              <>
+                 <Tooltip>
+                  <TooltipTrigger>
+                    <div className="relative">
+                      {isDirty && !isSaving && <Dot className="absolute -top-3 -right-3 h-8 w-8 text-primary animate-pulse" />}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Anda memiliki perubahan yang belum disimpan</p>
+                  </TooltipContent>
+                </Tooltip>
+
+                {isPublished && publicUrl && (
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={publicUrl} target="_blank">
+                            <LinkIcon className="mr-2 h-4 w-4" />
+                            Lihat Halaman
+                        </Link>
+                    </Button>
+                )}
+
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="secondary" size="sm">
+                            <Globe className="mr-2 h-4 w-4" />
+                            Publikasikan
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Pengaturan Publikasi</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Mempublikasikan halaman Anda akan membuatnya dapat diakses oleh siapa saja dengan URL publik. 
+                            Anda dapat membatalkan publikasi kapan saja.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <div className="flex items-center space-x-2 my-4">
+                            <Switch id="publish-toggle" checked={isPublished} onCheckedChange={handlePublishToggle} disabled={isSaving} />
+                            <Label htmlFor="publish-toggle">{isPublished ? 'Diterbitkan' : 'Tidak Diterbitkan'}</Label>
+                        </div>
+                        {isPublished && publicUrl && (
+                            <div className="space-y-2">
+                              <Label>URL Publik</Label>
+                              <div className="flex items-center gap-2">
+                                <input readOnly value={publicUrl} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                                <Button variant="outline" size="sm" onClick={() => {
+                                    navigator.clipboard.writeText(publicUrl);
+                                    toast({ title: 'Disalin ke papan klip!' });
+                                }}>Salin</Button>
+                              </div>
+                            </div>
+                        )}
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Tutup</AlertDialogCancel>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+              </>
             )}
 
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="secondary" size="sm">
-                        <Globe className="mr-2 h-4 w-4" />
-                        Publikasikan
-                    </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Pengaturan Publikasi</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Mempublikasikan halaman Anda akan membuatnya dapat diakses oleh siapa saja dengan URL publik. 
-                        Anda dapat membatalkan publikasi kapan saja.
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <div className="flex items-center space-x-2 my-4">
-                        <Switch id="publish-toggle" checked={isPublished} onCheckedChange={handlePublishToggle} disabled={isSaving} />
-                        <Label htmlFor="publish-toggle">{isPublished ? 'Diterbitkan' : 'Tidak Diterbitkan'}</Label>
-                    </div>
-                    {isPublished && publicUrl && (
-                        <div className="space-y-2">
-                           <Label>URL Publik</Label>
-                           <div className="flex items-center gap-2">
-                            <input readOnly value={publicUrl} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                            <Button variant="outline" size="sm" onClick={() => {
-                                navigator.clipboard.writeText(publicUrl);
-                                toast({ title: 'Disalin ke papan klip!' });
-                            }}>Salin</Button>
-                           </div>
-                        </div>
-                    )}
-                    <AlertDialogFooter>
-                    <AlertDialogCancel>Tutup</AlertDialogCancel>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <Button onClick={() => handleSave()} disabled={isSaving || !isDirty}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSaving ? 'Menyimpan...' : 'Simpan'}
+            <Button onClick={() => handleSave()} disabled={isSaving || !isDirty} size={isMobile ? 'icon' : 'default'}>
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              <span className="sr-only sm:not-sr-only">{isSaving ? 'Menyimpan...' : 'Simpan'}</span>
             </Button>
           </div>
         </header>
         <div className="flex-grow flex overflow-hidden">
-          <aside className='bg-background border-r'>
-            <Collapsible open={isPaletteOpen} onOpenChange={setIsPaletteOpen} className="h-full flex flex-col">
-              <CollapsibleTrigger asChild>
-                 <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b hover:bg-secondary">
-                      <div className="flex items-center gap-2">
-                          <SlidersHorizontal className="h-4 w-4"/>
-                          <span className={`${!isPaletteOpen && "hidden"}`}>Komponen</span>
-                      </div>
-                      <ChevronsUpDown className={`h-4 w-4 ${!isPaletteOpen && "hidden"}`} />
-                  </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent asChild className='flex-grow'>
-                  <div className="w-80 basis-80 overflow-y-auto">
-                      <ComponentPalette />
-                  </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </aside>
+          {!isMobile && (
+            <aside className='w-80 bg-background border-r h-full overflow-y-auto'>
+              <PalettePanel />
+            </aside>
+          )}
+          
           <div className="flex-grow flex flex-col overflow-hidden">
              <main className="flex-grow overflow-auto relative">
                 <Canvas
                     content={content}
-                    onSelectComponent={setSelectedComponent}
+                    onSelectComponent={handleSelectComponent}
                     selectedComponent={selectedComponent}
                     onDeleteComponent={deleteComponent}
                     onAddComponent={handleAddComponent}
@@ -580,33 +641,14 @@ export function EditorClient({ pageId }: EditorClientProps) {
                     pageBackgroundColor={pageBackgroundColor}
                 />
             </main>
-            <Collapsible open={isInspectorOpen} onOpenChange={setIsInspectorOpen} className="bg-background border-t shrink-0" ref={inspectorRef}>
-                <div onMouseDown={startResize} className="w-full h-2 cursor-row-resize flex items-center justify-center bg-background hover:bg-secondary transition-colors">
-                  <div className="w-10 h-1 rounded-full bg-border"></div>
-                </div>
-                <CollapsibleTrigger asChild>
-                    <button className="w-full p-2 flex items-center justify-between text-sm font-medium border-b border-t hover:bg-secondary">
-                        <div className="flex items-center gap-2">
-                            <Settings className="h-4 w-4"/>
-                            <span>Properti</span>
-                        </div>
-                        <ChevronsUpDown className="h-4 w-4" />
-                    </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent style={{ height: `${inspectorHeight}px` }} className="overflow-y-auto">
-                    <InspectorPanel
-                        selectedComponent={selectedComponent}
-                        onUpdateComponent={updateComponentProps}
-                        onClearSelection={() => setSelectedComponent(null)}
-                        pageBackgroundColor={pageBackgroundColor}
-                        onUpdatePageBackgroundColor={(color) => {
-                        setPageBackgroundColor(color);
-                        setIsDirty(true);
-                        }}
-                    />
-                </CollapsibleContent>
-            </Collapsible>
           </div>
+
+          {!isMobile && (
+             <aside className="w-96 bg-background border-l h-full overflow-y-auto">
+               <PropertiesPanel />
+            </aside>
+          )}
+
         </div>
       </div>
     </TooltipProvider>

@@ -4,7 +4,7 @@
 import { EditorCanvas } from './editor-canvas';
 import { PageContent, PageComponent, ComponentType } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import React, { useState } from 'react';
+import React from 'react';
 
 interface CanvasProps {
   content: PageContent;
