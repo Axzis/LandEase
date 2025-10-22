@@ -422,32 +422,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
 
   const handlePublishToggle = (published: boolean) => {
     setIsPublished(published);
-    setIsDirty(true);
-    
-    if (!pageDocRef || !user) return;
-
-    const dataToSave = {
-      published: published,
-      lastUpdated: serverTimestamp(),
-    };
-
-    setDoc(pageDocRef, dataToSave, { merge: true })
-        .then(() => {
-            toast({
-                title: `Halaman ${published ? 'Diterbitkan' : 'Dibatalkan Publikasinya'}`,
-                description: `Halaman Anda sekarang ${published ? 'tayang' : 'pribadi'}.`,
-            });
-            setIsDirty(false); // Mark as clean after successful toggle save
-        })
-        .catch((error) => {
-            const permissionError = new FirestorePermissionError({
-                path: pageDocRef.path,
-                operation: 'update',
-                requestResourceData: dataToSave,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            setIsPublished(!published); // Revert switch state on failure
-        });
+    handleSave(published);
   }
 
   const [publicUrl, setPublicUrl] = useState('');
@@ -637,5 +612,3 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
-
-    

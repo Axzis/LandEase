@@ -74,7 +74,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         
         // Create user document
         const userDocRef = doc(firestore, "users", user.uid);
-        await setDoc(userDocRef, userDocData).catch(error => {
+        setDoc(userDocRef, userDocData).catch(error => {
           const permissionError = new FirestorePermissionError({
               path: userDocRef.path,
               operation: 'create',
@@ -93,9 +93,10 @@ export function AuthForm({ mode }: AuthFormProps) {
             createdAt: serverTimestamp(),
             lastUpdated: serverTimestamp(),
             published: false,
+            pageBackgroundColor: '#FFFFFF',
         };
         const pagesCollectionRef = collection(firestore, 'pages');
-        await addDoc(pagesCollectionRef, defaultPageData).catch(error => {
+        addDoc(pagesCollectionRef, defaultPageData).catch(error => {
            const permissionError = new FirestorePermissionError({
               path: pagesCollectionRef.path,
               operation: 'create',

@@ -13,6 +13,7 @@ interface PageData {
   pageName: string;
   pageBackgroundColor?: string;
   published: boolean;
+  userId: string;
 }
 
 async function getPageData(pageId: string): Promise<PageData | null> {
@@ -57,6 +58,7 @@ export default async function PublicPage({ params }: { params: { pageId:string }
         readOnly
         pageId={params.pageId}
         pageName={pageData.pageName}
+        userId={pageData.userId}
       />
     </div>
   );

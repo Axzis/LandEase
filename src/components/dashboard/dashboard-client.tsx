@@ -50,6 +50,7 @@ export function DashboardClient() {
       createdAt: serverTimestamp(),
       lastUpdated: serverTimestamp(),
       published: false,
+      pageBackgroundColor: '#FFFFFF'
     };
 
     addDoc(pagesCollectionRef, newPageData)
