@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Canvas } from './canvas';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet';
 
 
 interface EditorClientProps {
@@ -513,6 +513,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-[300px] p-0">
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">Komponen</SheetTitle>
+                  </SheetHeader>
                   <PalettePanel />
                 </SheetContent>
               </Sheet>
@@ -552,6 +555,9 @@ export function EditorClient({ pageId }: EditorClientProps) {
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[300px] p-0">
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">Properti</SheetTitle>
+                  </SheetHeader>
                   <PropertiesPanel />
                 </SheetContent>
               </Sheet>
@@ -654,3 +660,4 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
+ 
