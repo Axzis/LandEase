@@ -34,7 +34,6 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
     }
     return new ImageKit({
       urlEndpoint: urlEndpoint,
-      sdkVersion: `react-1.0.0`,
       authenticator: async () => {
         try {
           const response = await fetch('/api/imagekit/auth');
