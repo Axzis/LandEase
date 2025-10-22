@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -379,12 +380,6 @@ export function EditorClient({ pageId }: EditorClientProps) {
       published: isPublished
     };
 
-    try {
-        localStorage.setItem(`preview_${pageId}`, JSON.stringify(dataToSave));
-    } catch (e) {
-        console.warn("Could not save preview to localStorage", e);
-    }
-
     setDoc(pageDocRef, dataToSave, { merge: true })
       .then(() => {
         toast({
@@ -419,7 +414,7 @@ export function EditorClient({ pageId }: EditorClientProps) {
       published: published
     };
 
-    if (!pageDocRef) return;
+    if (!pageDocRef || !user) return;
 
     setDoc(pageDocRef, dataToSave, { merge: true })
         .then(() => {
@@ -444,7 +439,10 @@ export function EditorClient({ pageId }: EditorClientProps) {
   const [publicUrl, setPublicUrl] = useState('');
 
   useEffect(() => {
-    setPublicUrl(`${window.location.origin}/p/${pageId}`);
+    // This check ensures window is defined, making the code server-side rendering friendly.
+    if (typeof window !== 'undefined') {
+        setPublicUrl(`${window.location.origin}/p/${pageId}`);
+    }
   }, [pageId]);
 
   if (isUserLoading || (isPageLoading && pageDocRef)) {
@@ -624,5 +622,3 @@ export function EditorClient({ pageId }: EditorClientProps) {
     </TooltipProvider>
   );
 }
-
-    

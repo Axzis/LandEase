@@ -1,7 +1,11 @@
 
+'use client';
+
 import { EditorCanvas } from './editor-canvas';
 import { PageContent, PageComponent, ComponentType } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import React, { useState } from 'react';
+import { InspectorPanel } from './inspector-panel';
 
 interface CanvasProps {
   content: PageContent;

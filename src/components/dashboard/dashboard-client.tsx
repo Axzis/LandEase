@@ -1,8 +1,9 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, addDoc, serverTimestamp, doc } from 'firebase/firestore';
-import { useAuth, useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useState } from 'react';
+import { collection, query, where, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
@@ -28,38 +29,14 @@ export function DashboardClient() {
   const auth = useAuth();
   const firestore = useFirestore();
 
-  const [pages, setPages] = useState<Page[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isCreatingPage, setIsCreatingPage] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      fetchPages();
-    }
-  }, [user]);
+  const pagesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, 'pages'), where('userId', '==', user.uid));
+  }, [firestore, user]);
 
-  const fetchPages = async () => {
-    if (!user) return;
-    setIsLoading(true);
-    try {
-      const q = query(collection(firestore, 'pages'), where('userId', '==', user.uid));
-      const querySnapshot = await getDocs(q);
-      const userPages = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Page[];
-      setPages(userPages);
-    } catch (error) {
-        // Since useCollection is not used here, we manually create and emit the error.
-        const permissionError = new FirestorePermissionError({
-            path: 'pages', // The query is on the 'pages' collection
-            operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { data: pages, isLoading: isLoadingPages } = useCollection<Page>(pagesQuery);
 
   const handleCreatePage = async () => {
     if (!user || !firestore) return;
@@ -133,9 +110,9 @@ export function DashboardClient() {
           </Button>
         </div>
 
-        {isLoading ? (
+        {isLoadingPages ? (
           <PageGridSkeleton />
-        ) : pages.length > 0 ? (
+        ) : pages && pages.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {pages.map(page => (
               <PageCard key={page.id} page={page} />

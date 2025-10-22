@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -73,13 +74,15 @@ export function AuthForm({ mode }: AuthFormProps) {
         
         // Create user document
         const userDocRef = doc(firestore, "users", user.uid);
-        setDoc(userDocRef, userDocData).catch(error => {
+        await setDoc(userDocRef, userDocData).catch(error => {
           const permissionError = new FirestorePermissionError({
               path: userDocRef.path,
               operation: 'create',
               requestResourceData: userDocData,
           });
           errorEmitter.emit('permission-error', permissionError);
+          // Re-throw to be caught by the outer try-catch and display a toast
+          throw permissionError;
         });
 
         // Create a default page for the new user
@@ -92,13 +95,15 @@ export function AuthForm({ mode }: AuthFormProps) {
             published: false,
         };
         const pagesCollectionRef = collection(firestore, 'pages');
-        addDoc(pagesCollectionRef, defaultPageData).catch(error => {
+        await addDoc(pagesCollectionRef, defaultPageData).catch(error => {
            const permissionError = new FirestorePermissionError({
               path: pagesCollectionRef.path,
               operation: 'create',
               requestResourceData: defaultPageData,
           });
           errorEmitter.emit('permission-error', permissionError);
+          // Re-throw to be caught by the outer try-catch and display a toast
+          throw permissionError;
         });
         
         toast({ title: "Account created successfully!" });

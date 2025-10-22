@@ -1,12 +1,13 @@
+
 import { notFound } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
-import { initializeFirebaseServer } from '@/firebase/server-init';
+import { initializeFirebase } from '@/firebase/server-init';
 import { EditorCanvas } from '@/components/editor/editor-canvas';
 import type { PageComponent } from '@/lib/types';
 
 // Force dynamic rendering and prevent caching
 export const revalidate = 0;
-
+//This page is now safe to publish
 interface PageData {
   content: PageComponent[];
   pageName: string;
@@ -16,7 +17,7 @@ interface PageData {
 
 async function getPageData(pageId: string): Promise<PageData | null> {
   // Initialize server-side admin access
-  const { firestore } = initializeFirebaseServer();
+  const { firestore } = initializeFirebase();
   const pageRef = doc(firestore, 'pages', pageId);
   
   try {
@@ -41,7 +42,7 @@ async function getPageData(pageId: string): Promise<PageData | null> {
   }
 }
 
-export default async function PublicPage({ params }: { params: { pageId: string } }) {
+export default async function PublicPage({ params }: { params: { pageId:string } }) {
   const pageData = await getPageData(params.pageId);
 
   // If page doesn't exist or is not published, show a 404 page

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageContent, PageComponent, ComponentType } from '@/lib/types';
@@ -14,27 +15,32 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 
 const getEmbedUrl = (url: string): string | null => {
+    if (!url) return null;
     let videoId;
-    if (url.includes('youtube.com/watch')) {
-        videoId = new URL(url).searchParams.get('v');
-        return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+    try {
+        if (url.includes('youtube.com/watch')) {
+            videoId = new URL(url).searchParams.get('v');
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+        }
+        if (url.includes('youtu.be/')) {
+            videoId = new URL(url).pathname.substring(1);
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+        }
+        if (url.includes('vimeo.com/')) {
+            videoId = new URL(url).pathname.split('/').pop();
+            return videoId ? `https://player.vimeo.com/video/${videoId}` : url;
+        }
+        if (url.includes('youtube.com/embed/') || url.includes('player.vimeo.com/video/')) {
+            return url;
+        }
+    } catch (e) {
+        console.error("Invalid URL for video embed:", e);
+        return url; // return original url as fallback
     }
-    if (url.includes('youtu.be/')) {
-        videoId = new URL(url).pathname.substring(1);
-        return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
-    }
-    if (url.includes('vimeo.com/')) {
-        videoId = new URL(url).pathname.substring(1);
-        return videoId ? `https://player.vimeo.com/video/${videoId}` : null;
-    }
-    // If it's already an embed URL
-    if (url.includes('youtube.com/embed/') || url.includes('player.vimeo.com/video/')) {
-        return url;
-    }
-    return null;
+    return url;
 }
 
-const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: string, title: string, description: string, buttonText: string }) => {
+const PublicForm = ({ userId, pageId, pageName, ...props }: { userId:string, pageId: string, pageName: string, title: string, description: string, buttonText: string }) => {
     const firestore = useFirestore();
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -42,7 +48,7 @@ const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: 
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!pageId) {
+        if (!userId || !pageId) {
             toast({ variant: 'destructive', title: 'Error', description: 'Cannot submit form. Page information is missing.' });
             return;
         }
@@ -55,10 +61,8 @@ const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: 
             formData: { email },
             submittedAt: serverTimestamp(),
         };
-
-        // Note: The path here assumes a top-level 'submissions' collection.
-        // A user-specific path might be `users/${pageOwnerId}/submissions`.
-        const submissionCollectionRef = collection(firestore, `submissions`);
+        
+        const submissionCollectionRef = collection(firestore, `users/${userId}/submissions`);
 
         addDoc(submissionCollectionRef, newSubmission)
             .then(() => {
@@ -109,11 +113,11 @@ const PublicForm = ({ pageId, pageName, ...props }: { pageId: string, pageName: 
 const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
     Section: React.forwardRef<HTMLElement, { backgroundColor: string, padding: string, display: string, flexDirection: string, alignItems: string, justifyContent: string, gap: string, children: React.ReactNode, [key: string]: any }>(({ backgroundColor, padding, display, flexDirection, alignItems, justifyContent, gap, children, ...rest }, ref) => {
         // Filter out props that are not valid for the DOM element
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return <section ref={ref} style={{ backgroundColor, padding, display, flexDirection, alignItems, justifyContent, gap }} {...domRest}>{children}</section>;
     }),
     Columns: React.forwardRef<HTMLDivElement, { numberOfColumns: number, gap: string, children: React.ReactNode, [key: string]: any }>(({ numberOfColumns, gap, children, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <div ref={ref} style={{ display: 'grid', gridTemplateColumns: `repeat(${numberOfColumns}, 1fr)`, gap }} {...domRest}>
                 {children}
@@ -121,7 +125,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Heading: React.forwardRef<HTMLHeadingElement, { level: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', text: string, align: string, padding: string, [key: string]: any }>(({ level, text, align, padding, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         const Tag = level;
         const sizeClasses = {
             h1: 'text-4xl md:text-5xl font-bold',
@@ -134,7 +138,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         return <Tag ref={ref} className={cn('w-full', sizeClasses[level], {'text-left': align === 'left', 'text-center': align === 'center', 'text-right': align === 'right' })} style={{ padding }} {...domRest}>{text}</Tag>;
     }),
     Text: React.forwardRef<HTMLParagraphElement, { text: string, align: string, fontFamily: string, fontWeight: string, fontStyle: string, textDecoration: string, padding: string, [key: string]: any }>(({ text, align, fontFamily, fontWeight, fontStyle, textDecoration, padding, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <p 
                 ref={ref}
@@ -147,7 +151,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Button: React.forwardRef<HTMLDivElement, { text: string, href: string, align: string, padding: string, [key: string]: any }>(({ text, href, align, padding, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <div ref={ref} className={cn('w-full', { 'text-left': align === 'left', 'text-center': align === 'center', 'text-right': align === 'right' })} style={{ padding }} {...domRest}>
                 <a href={href} className="inline-block bg-primary text-primary-foreground px-4 py-2 rounded-md transition-colors duration-200 hover:bg-primary/90">{text}</a>
@@ -155,7 +159,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Image: React.forwardRef<HTMLDivElement, { src: string, alt: string, width: number, height: number, padding: string, align: string, [key: string]: any }>(({ src, alt, width, height, padding, align, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <div ref={ref} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })} style={{ padding }} {...domRest}>
                 <img src={src} alt={alt} style={{ width: `${width}px`, height: `${height}px` }} className="max-w-full" />
@@ -163,7 +167,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Navbar: React.forwardRef<HTMLElement, { backgroundColor: string, logoText: string, logoImageUrl: string, links: {text: string, href: string}[], [key: string]: any }>(({ backgroundColor, logoText, logoImageUrl, links, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <nav ref={ref} style={{ backgroundColor }} className="p-4" {...domRest}>
                 <div className="container mx-auto flex justify-between items-center">
@@ -185,7 +189,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Footer: React.forwardRef<HTMLElement, { backgroundColor: string, copyrightText: string, [key: string]: any }>(({ backgroundColor, copyrightText, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <footer ref={ref} style={{ backgroundColor }} className="p-8 text-gray-300" {...domRest}>
                 <div className="container mx-auto text-center">
@@ -195,7 +199,7 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
         );
     }),
     Video: React.forwardRef<HTMLDivElement, { src: string, padding: string, align: string, [key: string]: any }>(({ src, padding, align, ...rest }, ref) => {
-        const { readOnly, pageId, pageName, ...domRest } = rest;
+        const { readOnly, pageId, pageName, userId, onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         const embedUrl = getEmbedUrl(src);
         return (
             <div ref={ref} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })} style={{ padding }} {...domRest}>
@@ -219,12 +223,12 @@ const componentMap: { [key in ComponentType]: React.ComponentType<any> } = {
             </div>
         )
     }),
-    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, title: string, description: string, buttonText: string, padding: string, align: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, title, description, buttonText, align, ...rest }, ref) => {
-        const { ...domRest } = rest;
+    Form: React.forwardRef<HTMLDivElement, { pageId?: string, pageName?: string, userId?: string, title: string, description: string, buttonText: string, padding: string, align: string, readOnly?: boolean, [key: string]: any }>(({ padding, readOnly, pageId, pageName, userId, title, description, buttonText, align, ...rest }, ref) => {
+        const { onSelectComponent, selectedComponentId, onDeleteComponent, onAddComponent, onMoveComponent, ...domRest } = rest;
         return (
             <div ref={ref} style={{ padding }} {...domRest} className={cn('w-full flex', { 'justify-start': align === 'left', 'justify-center': align === 'center', 'justify-end': align === 'right' })}>
-                {readOnly && pageId && pageName ? (
-                    <PublicForm pageId={pageId} pageName={pageName} title={title} description={description} buttonText={buttonText} />
+                {readOnly && pageId && pageName && userId ? (
+                    <PublicForm userId={userId} pageId={pageId} pageName={pageName} title={title} description={description} buttonText={buttonText} />
                 ) : (
                     <div className="w-full max-w-md bg-card p-8 rounded-lg shadow-md border pointer-events-none">
                         <h3 className="text-2xl font-bold mb-2 text-card-foreground">{title}</h3>
@@ -254,7 +258,8 @@ function RenderComponent({
     readOnly = false,
     parentPath = '',
     pageId,
-    pageName
+    pageName,
+    userId,
 }: { 
     component: PageComponent, 
     onSelectComponent?: (component: PageComponent) => void,
@@ -266,6 +271,7 @@ function RenderComponent({
     parentPath?: string;
     pageId?: string;
     pageName?: string;
+    userId?: string;
 }) {
   const Component = componentMap[component.type];
   if (!Component) return <div>Unknown component type: {component.type}</div>;
@@ -274,7 +280,7 @@ function RenderComponent({
 
   let childrenToRender;
 
-  if (component.type === 'Columns' && typeof component.children === 'object' && !Array.isArray(component.children)) {
+  if (component.type === 'Columns' && component.children && typeof component.children === 'object' && !Array.isArray(component.children)) {
     childrenToRender = Object.keys(component.children).map((colKey, colIndex) => (
         <ColumnDropZone 
             key={colKey}
@@ -290,9 +296,10 @@ function RenderComponent({
             readOnly={readOnly}
             pageId={pageId}
             pageName={pageName}
+            userId={userId}
         />
     ));
-  } else if (component.type === 'Section' && Array.isArray(component.children)) {
+  } else if (component.children && Array.isArray(component.children)) {
       childrenToRender = (component.children as PageComponent[]).map(child => (
         <RenderComponent 
           key={child.id} 
@@ -306,6 +313,7 @@ function RenderComponent({
           parentPath={currentPath}
           pageId={pageId}
           pageName={pageName}
+          userId={userId}
         />
       ));
   }
@@ -315,7 +323,13 @@ function RenderComponent({
     children: childrenToRender,
     readOnly,
     pageId,
-    pageName
+    pageName,
+    userId,
+    onSelectComponent,
+    selectedComponentId,
+    onDeleteComponent,
+    onAddComponent,
+    onMoveComponent
   };
 
   const componentContent = (
@@ -395,6 +409,7 @@ interface EditorCanvasProps {
     readOnly?: boolean;
     pageId?: string;
     pageName?: string;
+    userId?: string;
   }
 
 export function EditorCanvas({
@@ -407,6 +422,7 @@ export function EditorCanvas({
   readOnly = false,
   pageId,
   pageName,
+  userId
 }: EditorCanvasProps) {
   return (
     <>
@@ -422,6 +438,7 @@ export function EditorCanvas({
           readOnly={readOnly}
           pageId={pageId}
           pageName={pageName}
+          userId={userId}
         />
       ))}
     </>
