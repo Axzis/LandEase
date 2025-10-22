@@ -22,8 +22,12 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
   const { toast } = useToast();
 
   const imagekit = useMemo(() => {
+    if (!process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT) {
+      console.error("ImageKit URL endpoint is not configured.");
+      return null;
+    }
     return new ImageKit({
-      urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!,
+      urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT,
       sdkVersion: `react-1.0.0`,
     });
   }, []);
@@ -43,6 +47,14 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
         description: 'Silakan pilih file gambar untuk diunggah.',
       });
       return;
+    }
+    if (!imagekit) {
+        toast({
+            variant: 'destructive',
+            title: 'Konfigurasi Error',
+            description: 'Klien ImageKit tidak diinisialisasi dengan benar.',
+        });
+        return;
     }
 
     setIsUploading(true);
@@ -72,7 +84,7 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
                 toast({
                   variant: 'destructive',
                   title: 'Unggah Gagal',
-                  description: err.message || 'Terjadi kesalahan saat mengunggah gambar.',
+                  description: 'Terjadi kesalahan saat mengunggah gambar. Silakan periksa konsol untuk detailnya.',
                 });
               } else if (result) {
                 toast({
