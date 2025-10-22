@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -20,6 +19,7 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
 
   const urlEndpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT;
   const publicKey = process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY;
+  
   const authenticator = async () => {
       try {
         const response = await fetch('/api/imagekit/auth');
@@ -30,7 +30,6 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
         return await response.json();
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Terjadi kesalahan tidak dikenal saat otentikasi.';
-        // This error will be caught by the IKUpload onError handler
         throw new Error(message);
       }
   };
@@ -79,31 +78,28 @@ export function ImagekitUploader({ onUploadSuccess }: ImagekitUploaderProps) {
           urlEndpoint={urlEndpoint}
           authenticator={authenticator}
         >
-          <IKUpload
-            fileName="unnamed.jpg"
-            useUniqueFileName={true}
-            onUploadStart={onUploadStart}
-            onUploadProgress={onUploadProgress}
-            onError={onError}
-            onSuccess={onSuccess}
-            disabled={isUploading}
-            className="w-full"
-          >
-            <Button 
-                disabled={isUploading} 
-                className="w-full"
-                asChild
-            >
-              <div>
-                {isUploading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <Upload className="mr-2 h-4 w-4" />
-                )}
-                {isUploading ? `Mengunggah... ${uploadProgress}%` : `Pilih atau Jatuhkan Gambar`}
-              </div>
+          <div className="w-full">
+            <Button asChild variant="default" disabled={isUploading} className="w-full cursor-pointer">
+              <label>
+                  {isUploading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                      <Upload className="mr-2 h-4 w-4" />
+                  )}
+                  {isUploading ? `Mengunggah... ${uploadProgress}%` : `Pilih atau Jatuhkan Gambar`}
+                  <IKUpload
+                      style={{ display: 'none' }}
+                      fileName="unnamed.jpg"
+                      useUniqueFileName={true}
+                      onUploadStart={onUploadStart}
+                      onUploadProgress={onUploadProgress}
+                      onError={onError}
+                      onSuccess={onSuccess}
+                      disabled={isUploading}
+                  />
+              </label>
             </Button>
-          </IKUpload>
+          </div>
         </IKContext>
         {isUploading && <Progress value={uploadProgress} className="h-2" />}
     </div>
